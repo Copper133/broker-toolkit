@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loan Summary Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://unpkg.com/tesseract.js@4/dist/tesseract.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F4F3EF;--card:#FFF;--border:#E0DDD7;--border2:#C8C5BC;
+  --navy:#0D2B45;--navy2:#1A4A6E;--text:#1A1A1A;--text2:#5C5C5C;--text3:#9A9A9A;
+  --success:#1A7A4A;--danger:#C0392B;--info-bg:#EBF2FB;
+  --r:10px;--rs:6px;
+}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;min-height:100vh}
+.page{max-width:740px;margin:0 auto;padding:1.5rem 1.25rem 5rem}
+
+/* Top nav — matches the email generator's dark nav + Live badge */
+.topnav{padding:14px 24px;background:#161920;border-bottom:1px solid #2a2f3f;display:flex;align-items:center;gap:12px}
+.topnav a{color:#7c8299;text-decoration:none;font-size:13px;font-weight:500;transition:color .2s}
+.topnav a:hover{color:#c8a96e}
+.nav-sep{color:#4a5168;font-size:12px}
+.nav-current{color:#e8eaf0;font-size:13px;font-weight:500}
+.nav-live{background:rgba(76,175,130,0.15);border:1px solid rgba(76,175,130,0.35);color:#4caf82;font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:2px 8px;border-radius:20px;margin-left:4px}
+
+/* Header */
+.page-header{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap}
+.header-text{flex:1}
+.header-text h1{font-size:20px;font-weight:600;color:var(--navy);margin-bottom:2px}
+.header-text p{color:var(--text2);font-size:12.5px}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-bottom:1rem}
+.card-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem}
+
+/* Fields */
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+.field>label{display:block;font-size:12px;font-weight:500;color:var(--text2);margin-bottom:4px}
+.hint{font-weight:400;color:var(--text3)}
+input[type=text],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--rs);font-family:inherit;font-size:13.5px;color:var(--text);background:white;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(26,74,110,.08)}
+input:disabled{background:#F9F8F6;color:var(--text3);cursor:not-allowed}
+textarea{resize:vertical;min-height:68px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mt6{margin-top:6px}.mt10{margin-top:10px}
+
+/* Import strip */
+.import-strip{display:flex;align-items:center;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:14px;flex-wrap:wrap;border-radius:var(--rs);transition:background .15s,border .15s}
+.import-strip.drag-over{background:var(--info-bg);border:1.5px dashed var(--navy2);padding:10px}
+.import-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid var(--border2);border-radius:var(--rs);background:white;font-family:inherit;font-size:12.5px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.import-btn:hover{border-color:var(--navy2);color:var(--navy2);background:var(--info-bg)}
+.import-btn svg{width:14px;height:14px;flex-shrink:0}
+.status-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:500;padding:4px 9px;border-radius:12px}
+.status-badge.loading{background:#EBF3FB;color:var(--navy2)}
+.status-badge.success{background:#EBF7F1;color:var(--success)}
+.status-badge.error{background:#FDEDEB;color:var(--danger)}
+
+/* Pills (purpose + loan structure) */
+.pill-group{display:flex;flex-wrap:wrap;gap:7px}
+.pill{padding:5px 13px;border:1px solid var(--border2);border-radius:20px;font-size:12.5px;font-weight:500;cursor:pointer;background:white;color:var(--text2);transition:all .15s;user-select:none}
+.pill:hover{border-color:var(--navy2);color:var(--navy2)}
+.pill.active{background:var(--navy);border-color:var(--navy);color:white}
+
+/* Loan structure sub-groups */
+.lt-group{margin-bottom:10px}
+.lt-group:last-child{margin-bottom:0}
+.lt-sublabel{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:5px;display:block}
+
+/* Quick-reason buttons */
+.qr-section{margin-bottom:12px}
+.qr-section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:6px}
+.qr-group{display:flex;flex-wrap:wrap;gap:7px}
+.qr-btn{padding:6px 14px;border:1px solid var(--border2);border-radius:var(--rs);font-size:13px;font-weight:500;cursor:pointer;background:white;color:var(--text2);transition:all .15s;user-select:none}
+.qr-btn:hover{border-color:var(--navy2);color:var(--navy2);background:var(--info-bg)}
+.qr-btn.active{background:var(--navy);border-color:var(--navy);color:white}
+.qr-empty{font-size:13px;color:var(--text3);margin-bottom:10px}
+.qr-divider{height:1px;background:var(--border);margin:10px 0}
+
+/* Cash out */
+.cashout-block{display:none}
+.cashout-block.show{display:block}
+.sub-divider{height:1px;background:var(--border);margin:12px 0}
+.sub-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+
+/* Val toggle */
+.toggle-group{display:flex;border:1px solid var(--border);border-radius:var(--rs);overflow:hidden;background:#F4F3EF}
+.toggle-opt{flex:1;padding:7px 0;text-align:center;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);border:none;background:transparent;font-family:inherit;transition:all .15s}
+.toggle-opt.active{background:white;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.07)}
+
+/* Applicant cards */
+.applicant-card{background:#FAFAF8;border:1px solid var(--border);border-radius:var(--rs);padding:12px;margin-bottom:8px}
+.app-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.app-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3)}
+.remove-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:20px;line-height:1;padding:1px 5px;border-radius:4px;transition:all .15s}
+.remove-btn:hover{color:var(--danger);background:#FDEDEB}
+.add-btn{width:100%;margin-top:8px;padding:8px;border:1px dashed var(--border2);border-radius:var(--rs);background:transparent;font-family:inherit;font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s}
+.add-btn:hover{border-color:var(--navy2);color:var(--navy2);background:var(--info-bg)}
+.custom-phrase-input{display:none;margin-top:6px}
+
+/* Paste zone */
+.paste-wrap{position:relative;margin-bottom:8px}
+.paste-zone{border:1.5px dashed var(--border2);border-radius:var(--rs);padding:18px 14px;text-align:center;cursor:pointer;transition:all .15s;background:#FAFAF8;outline:none}
+.paste-zone:focus{border-color:var(--navy2);background:var(--info-bg)}
+.paste-zone p{font-size:13px;color:var(--text2)}
+.paste-zone .phint{font-size:11.5px;color:var(--text3);margin-top:3px}
+#paste-preview{max-width:100%;max-height:130px;border-radius:4px;margin-top:10px;display:none;border:1px solid var(--border)}
+.paste-clear{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:rgba(30,30,30,.5);color:white;border:none;cursor:pointer;font-size:17px;line-height:1;display:none;align-items:center;justify-content:center}
+.paste-clear:hover{background:rgba(30,30,30,.8)}
+.ocr-note{font-size:11.5px;color:var(--text3);margin-bottom:10px}
+.tba-check-label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);cursor:pointer;margin-bottom:12px;user-select:none}
+.tba-check-label input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:var(--navy);flex-shrink:0}
+
+/* Lender suggest */
+.lender-suggest{display:none;align-items:center;gap:8px;background:#EBF7F1;border:1px solid #9FD4B7;border-radius:var(--rs);padding:8px 12px;margin-top:8px;flex-wrap:wrap}
+.lender-suggest.show{display:flex}
+.lender-suggest span{font-size:12.5px;color:var(--success);flex:1}
+.lender-suggest button{padding:4px 10px;border:1px solid var(--success);border-radius:var(--rs);background:white;font-family:inherit;font-size:12px;cursor:pointer;color:var(--success)}
+.lender-suggest .dismiss{border:none;background:none;color:var(--text3);font-size:18px;cursor:pointer;padding:0 4px}
+
+/* Action row */
+.action-row{display:flex;gap:10px;margin-top:.5rem}
+.generate-btn{flex:1;padding:11px;background:var(--navy);color:white;border:none;border-radius:var(--r);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
+.generate-btn:hover{background:var(--navy2)}
+.clear-btn{padding:11px 18px;background:white;color:var(--text2);border:1px solid var(--border2);border-radius:var(--r);font-family:inherit;font-size:13.5px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
+.clear-btn:hover{background:#FDEDEB;color:var(--danger);border-color:#F1B0A8}
+
+/* Output */
+.output-card{display:none;background:white;border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-top:1rem}
+.output-text{font-size:13.5px;line-height:1.85;color:var(--text);white-space:pre-wrap;font-family:inherit}
+.copy-btn{width:100%;margin-top:12px;padding:8px;border:1px solid var(--border2);border-radius:var(--rs);background:white;font-family:inherit;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s}
+.copy-btn:hover{background:#F4F3EF}
+.copy-btn.done{color:var(--success);border-color:#9FD4B7;background:#EBF7F1}
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <a href="https://aussiecoppolelli.github.io/broker-toolkit/index.html">&#8592; Dashboard</a>
+  <span class="nav-sep">&middot;</span>
+  <span class="nav-current">Loan Summary Generator</span>
+  <span class="nav-live">Live</span>
+</nav>
+<div class="page">
+
+<div class="page-header">
+  <div class="header-text">
+    <h1>Loan Summary Generator</h1>
+    <p>Generate formatted credit summary notes from loan application details.</p>
+  </div>
+</div>
+
+<!-- Applicants -->
+<div class="card">
+  <div class="card-label">Applicants</div>
+  <div id="applicants-list"></div>
+  <button class="add-btn" onclick="addApplicant()">+ Add applicant</button>
+</div>
+
+<!-- Loan Details -->
+<div class="card">
+  <div class="card-label">Loan details</div>
+  <div class="import-strip" id="pdf-dropzone"
+    ondragover="event.preventDefault();this.classList.add('drag-over')"
+    ondragleave="this.classList.remove('drag-over')"
+    ondrop="event.preventDefault();this.classList.remove('drag-over');processPDFFile(event.dataTransfer.files[0])">
+    <input type="file" id="pdf-input" accept=".pdf" style="display:none" onchange="onPDFSelected(event)">
+    <button class="import-btn" onclick="document.getElementById('pdf-input').click()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+        <line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+      </svg>
+      Import from product PDF
+    </button>
+    <span id="pdf-status" class="status-badge" style="display:none"></span>
+    <button id="pdf-clear" onclick="clearPDFImport()" title="Remove imported PDF"
+      style="display:none;background:none;border:none;cursor:pointer;color:var(--text3);font-size:18px;line-height:1;padding:2px 6px;border-radius:50%;transition:all .15s"
+      onmouseover="this.style.background='#FDEDEB';this.style.color='var(--danger)'"
+      onmouseout="this.style.background='none';this.style.color='var(--text3)'">&times;</button>
+    <span style="font-size:12px;color:var(--text3);margin-left:4px">or drag &amp; drop PDF here</span>
+  </div>
+
+  <div class="field">
+    <label>Loan purpose <span class="hint">(select one or more)</span></label>
+    <div class="pill-group" id="purpose-pills">
+      <span class="pill" onclick="togglePurpose(this)" data-v="Refinance">Refinance</span>
+      <span class="pill" onclick="togglePurpose(this)" data-v="New Purchase">New Purchase</span>
+      <span class="pill" onclick="togglePurpose(this)" data-v="Pre-Approval">Pre-Approval</span>
+      <span class="pill" onclick="togglePurpose(this)" data-v="Cash Out">Cash Out</span>
+      <span class="pill" onclick="togglePurpose(this)" data-v="Debt Consolidation">Debt Consolidation</span>
+      <span class="pill" onclick="togglePurpose(this)" data-v="Construction">Construction</span>
+      <span class="pill" onclick="togglePurpose(this)" data-v="Equity Release">Equity Release</span>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="field" id="from-wrap">
+      <label>From lender (outgoing)</label>
+      <input type="text" id="from-lender" placeholder="e.g. CBA" onblur="applySmartCase(this)"/>
+    </div>
+    <div class="field">
+      <label>To lender (incoming)</label>
+      <input type="text" id="to-lender" placeholder="e.g. Macquarie" onblur="applySmartCase(this)"/>
+    </div>
+  </div>
+
+  <!-- Loan structure (replaces single dropdown) -->
+  <div class="field">
+    <label>Loan structure</label>
+    <div class="lt-group">
+      <span class="lt-sublabel">Rate type</span>
+      <div class="pill-group" id="rate-pills">
+        <span class="pill" onclick="setRateType(this)" data-v="Variable">Variable</span>
+        <span class="pill" onclick="setRateType(this)" data-v="Fixed">Fixed</span>
+        <span class="pill" onclick="setRateType(this)" data-v="Split (Variable/Fixed)">Split</span>
+      </div>
+    </div>
+    <div class="lt-group">
+      <span class="lt-sublabel">Repayment type</span>
+      <div class="pill-group" id="repay-pills">
+        <span class="pill" onclick="setRepayType(this)" data-v="PI">P&amp;I</span>
+        <span class="pill" onclick="setRepayType(this)" data-v="IO">Interest Only</span>
+      </div>
+    </div>
+    <div class="lt-group">
+      <span class="lt-sublabel">Features <span class="hint">(optional)</span></span>
+      <div class="pill-group" id="feature-pills">
+        <span class="pill" onclick="toggleFeature(this)" data-v="offset">Offset</span>
+        <span class="pill" onclick="toggleFeature(this)" data-v="redraw">Redraw</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cash Out block -->
+  <div class="cashout-block" id="cashout-block">
+    <div class="sub-divider"></div>
+    <div class="sub-label">Cash out details</div>
+    <div class="field">
+      <label>Cash out amount ($)</label>
+      <input type="text" id="cashout-amount" placeholder="e.g. 50,000" oninput="formatMoneyInput(this)"/>
+    </div>
+    <div class="field">
+      <label>Cash out purpose</label>
+      <div class="pill-group" id="cashout-purpose-pills">
+        <span class="pill" onclick="setCashOutPurpose(this)" data-v="home renovations">Home renovations</span>
+        <span class="pill" onclick="setCashOutPurpose(this)" data-v="investment purposes">Investment</span>
+        <span class="pill" onclick="setCashOutPurpose(this)" data-v="a vehicle purchase">Vehicle</span>
+        <span class="pill" onclick="setCashOutPurpose(this)" data-v="personal expenses">Personal expenses</span>
+      </div>
+      <input type="text" id="cashout-purpose-custom" class="mt6" placeholder="Or enter a custom purpose..." oninput="onCashOutCustom()"/>
+    </div>
+  </div>
+</div>
+
+<!-- Purpose & Reason -->
+<div class="card">
+  <div class="card-label">Purpose &amp; reason</div>
+  <div id="reason-wrap">
+    <p class="qr-empty">Select a loan purpose or loan structure above to see options.</p>
+  </div>
+  <div class="field mt10">
+    <label>Additional free text <span class="hint">(optional)</span></label>
+    <textarea id="purpose-freetext" placeholder="Any additional context not covered above..."></textarea>
+  </div>
+</div>
+
+<!-- Collateral -->
+<div class="card">
+  <div class="card-label">Collateral</div>
+
+  <!-- TBA toggle -->
+  <label class="tba-check-label">
+    <input type="checkbox" id="address-tba" onchange="toggleTBA(this)"/>
+    Property address TBA &mdash; pre-approval / not yet identified
+  </label>
+
+  <!-- Normal address -->
+  <div id="normal-addr-block">
+    <div class="field">
+      <label>Property address</label>
+      <input type="text" id="property-address"
+        placeholder="e.g. 12 Example Street, Sydney NSW 2000"
+        onblur="applyAddressCase(this)"/>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>Valex ID</label>
+        <input type="text" id="valex-id" placeholder="e.g. 12345"/>
+      </div>
+      <div class="field">
+        <label>Valuation amount ($)</label>
+        <input type="text" id="val-amount" placeholder="e.g. 750,000" oninput="formatMoneyInput(this)"/>
+      </div>
+    </div>
+  </div>
+
+  <!-- TBA address -->
+  <div id="tba-addr-block" style="display:none">
+    <div class="row2" style="margin-bottom:12px">
+      <div class="field" style="margin-bottom:0">
+        <label>Suburb</label>
+        <input type="text" id="tba-suburb" placeholder="e.g. Bondi"
+          onblur="applyAddressCase(this)"/>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>State</label>
+        <select id="tba-state">
+          <option value="">Select state...</option>
+          <option>NSW</option><option>VIC</option><option>QLD</option>
+          <option>SA</option><option>WA</option><option>TAS</option>
+          <option>NT</option><option>ACT</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Estimated value ($)</label>
+      <input type="text" id="tba-val-amount" placeholder="e.g. 750,000" oninput="formatMoneyInput(this)"/>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Valuation type</label>
+    <div class="toggle-group">
+      <button class="toggle-opt active" onclick="setValType('Estimate',this)">Estimate</button>
+      <button class="toggle-opt" onclick="setValType('Actual',this)">Actual</button>
+    </div>
+  </div>
+</div>
+
+<!-- Capacity -->
+<div class="card">
+  <div class="card-label">Capacity</div>
+  <div class="paste-wrap">
+    <div class="paste-zone" id="paste-zone" tabindex="0" onclick="this.focus()" title="Click here then paste your screenshot">
+      <p>&#128203; Click here, then paste your serviceability screenshot (Ctrl+V / Cmd+V)</p>
+      <p class="phint">NMS and DTI extracted automatically &mdash; first use may take 20&ndash;30 sec</p>
+      <img id="paste-preview"/>
+    </div>
+    <button class="paste-clear" id="paste-clear" onclick="clearPasteZone()" title="Remove">&times;</button>
+  </div>
+  <div style="margin-bottom:10px">
+    <span id="paste-status" class="status-badge" style="display:none"></span>
+  </div>
+  <div id="lender-suggest" class="lender-suggest">
+    <span id="lender-suggest-text"></span>
+    <button onclick="applyLender()">Use as To Lender</button>
+    <button class="dismiss" onclick="dismissLender()">&times;</button>
+  </div>
+  <p class="ocr-note">Always verify extracted values before generating &mdash; edit freely if needed.</p>
+  <div class="row2">
+    <div class="field">
+      <label>NMS surplus ($)</label>
+      <input type="text" id="nms" placeholder="e.g. 208" oninput="formatMoneyInput(this)"/>
+    </div>
+    <div class="field">
+      <label>DTI</label>
+      <input type="text" id="dti" placeholder="e.g. 3.84"/>
+    </div>
+  </div>
+</div>
+
+<!-- Notes -->
+<div class="card">
+  <div class="card-label">Additional notes</div>
+  <textarea id="extra-notes" placeholder="Any additional context to append to the summary..." style="min-height:76px"></textarea>
+</div>
+
+<div class="action-row">
+  <button class="clear-btn" onclick="clearFields()">Clear fields</button>
+  <button class="generate-btn" onclick="generate()">Generate Summary</button>
+</div>
+
+<div class="output-card" id="output-card">
+  <div class="card-label">Generated summary</div>
+  <p class="output-text" id="output-text"></p>
+  <button class="copy-btn" id="copy-btn" onclick="copyText()">Copy to clipboard</button>
+</div>
+
+</div>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let applicants       = [{name:'',score:'',repayPhrase:'none',customPhrase:''}];
+let selectedPurposes = new Set();
+let selectedReasons  = new Set();
+let valType          = 'Estimate';
+let cashOutPurpose   = '';
+let detectedLender   = '';
+let loanRateType     = '';   // Variable | Fixed | Split (Variable/Fixed)
+let loanRepayType    = '';   // PI | IO
+let loanFeatures     = new Set(); // offset | redraw
+
+// ── Smart casing ───────────────────────────────────────────────────────────────
+const ACRONYMS = new Set(['ANZ','CBA','NAB','AMP','ING','BOQ','IMB','ME','RACQ','HSBC','STG','BOM','RAMS','UBank']);
+function smartCase(s){
+  if(!s) return '';
+  return s.trim().split(/\s+/).map(w=>{
+    if(!w) return w;
+    const u=w.toUpperCase();
+    return ACRONYMS.has(u)?u:w[0].toUpperCase()+w.slice(1).toLowerCase();
+  }).join(' ');
+}
+function applySmartCase(el){el.value=smartCase(el.value);}
+
+// Smart caps for addresses — state codes ALL CAPS, numbers unchanged, rest Title Case
+const AUS_STATES=new Set(['NSW','VIC','QLD','SA','WA','TAS','NT','ACT']);
+function smartAddressCase(str){
+  if(!str) return '';
+  return str.trim().split(/\s+/).map(w=>{
+    if(!w) return w;
+    if(AUS_STATES.has(w.toUpperCase())) return w.toUpperCase();
+    if(/^[0-9]/.test(w)) return w;
+    return w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+  }).join(' ');
+}
+function applyAddressCase(el){el.value=smartAddressCase(el.value);}
+
+// Show/hide TBA vs normal address fields
+function toggleTBA(cb){
+  document.getElementById('normal-addr-block').style.display=cb.checked?'none':'';
+  document.getElementById('tba-addr-block').style.display=cb.checked?'':'none';
+}
+
+// ── Credit descriptor ──────────────────────────────────────────────────────────
+function creditDesc(scoreStr){
+  const s=parseInt(scoreStr);
+  if(!s||isNaN(s)||s<1) return 'a';
+  if(s>=800) return 'an excellent';
+  if(s>=750) return 'a very strong';
+  if(s>=700) return 'a strong';
+  if(s>=650) return 'a good';
+  if(s>=600) return 'a fair';
+  return 'a below average';
+}
+
+// ── Repayment phrases ──────────────────────────────────────────────────────────
+const REPAY_PHRASES = {
+  none:   'with no repayment issues on current and previous facilities',
+  s6:     'with no repayment issues on current and previous facilities within the past 6 months',
+  minor:  'with minor repayment history noted on previous facilities',
+  noted:  'with repayment history noted on current and previous facilities',
+  custom: null
+};
+function getRepayPhrase(a){
+  if(a.repayPhrase==='custom') return a.customPhrase||'';
+  return REPAY_PHRASES[a.repayPhrase]||REPAY_PHRASES.none;
+}
+
+// ── Applicants ─────────────────────────────────────────────────────────────────
+function renderApplicants(){
+  const list=document.getElementById('applicants-list');
+  list.innerHTML='';
+  applicants.forEach((a,i)=>{
+    const d=document.createElement('div');
+    d.className='applicant-card';
+    d.innerHTML=`
+      <div class="app-header">
+        <span class="app-title">Applicant ${i+1}</span>
+        ${applicants.length>1?`<button class="remove-btn" onclick="removeApplicant(${i})">&times;</button>`:''}
+      </div>
+      <div class="row2" style="margin-bottom:10px">
+        <div class="field" style="margin-bottom:0">
+          <label>Full name</label>
+          <input type="text" value="${esc(a.name)}" placeholder="e.g. John Smith"
+            oninput="onApplicantNameInput(${i},this)"/>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>Credit score</label>
+          <input type="text" value="${esc(a.score)}" placeholder="e.g. 810" oninput="applicants[${i}].score=this.value"/>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label>Repayment history</label>
+        <select onchange="onRepayChange(${i},this)">
+          <option value="none"   ${a.repayPhrase==='none'   ?'selected':''}>No repayment issues on current and previous facilities</option>
+          <option value="s6"     ${a.repayPhrase==='s6'     ?'selected':''}>No issues within the past 6 months</option>
+          <option value="minor"  ${a.repayPhrase==='minor'  ?'selected':''}>Minor repayment history noted</option>
+          <option value="noted"  ${a.repayPhrase==='noted'  ?'selected':''}>Repayment history noted on current and previous facilities</option>
+          <option value="custom" ${a.repayPhrase==='custom' ?'selected':''}>Custom phrase...</option>
+        </select>
+        <input type="text" class="custom-phrase-input" id="cp-${i}"
+          placeholder="Enter custom repayment phrase..."
+          value="${esc(a.customPhrase)}"
+          oninput="applicants[${i}].customPhrase=this.value"
+          style="display:${a.repayPhrase==='custom'?'block':'none'}"/>
+      </div>`;
+    list.appendChild(d);
+  });
+}
+function onRepayChange(i,sel){
+  applicants[i].repayPhrase=sel.value;
+  const ci=document.getElementById('cp-'+i);
+  if(ci) ci.style.display=sel.value==='custom'?'block':'none';
+}
+function addApplicant(){applicants.push({name:'',score:'',repayPhrase:'none',customPhrase:''});renderApplicants();}
+function removeApplicant(i){applicants.splice(i,1);renderApplicants();}
+
+// ── Purpose pills ──────────────────────────────────────────────────────────────
+function togglePurpose(el){
+  const v=el.dataset.v;
+  if(selectedPurposes.has(v)){selectedPurposes.delete(v);el.classList.remove('active');}
+  else{selectedPurposes.add(v);el.classList.add('active');}
+  updateConditionals();renderReasonSection();
+}
+function updateConditionals(){
+  document.getElementById('cashout-block').classList.toggle('show',selectedPurposes.has('Cash Out'));
+  const needsFrom=['Refinance','Debt Consolidation','Cash Out','Equity Release'].some(p=>selectedPurposes.has(p));
+  const fw=document.getElementById('from-wrap');
+  fw.style.opacity=needsFrom?'1':'0.55';
+  // Field stays enabled always — fade is a visual hint only
+}
+
+// ── Loan structure pills ───────────────────────────────────────────────────────
+function setRateType(el){
+  loanRateType=(loanRateType===el.dataset.v)?'':(el.dataset.v);
+  document.querySelectorAll('#rate-pills .pill').forEach(p=>p.classList.toggle('active',p.dataset.v===loanRateType));
+  renderReasonSection();
+}
+function setRepayType(el){
+  loanRepayType=(loanRepayType===el.dataset.v)?'':(el.dataset.v);
+  document.querySelectorAll('#repay-pills .pill').forEach(p=>p.classList.toggle('active',p.dataset.v===loanRepayType));
+  renderReasonSection();
+}
+function toggleFeature(el){
+  const v=el.dataset.v;
+  if(loanFeatures.has(v)){loanFeatures.delete(v);el.classList.remove('active');}
+  else{loanFeatures.add(v);el.classList.add('active');}
+  renderReasonSection();
+}
+
+// ── Cash out purpose ───────────────────────────────────────────────────────────
+function setCashOutPurpose(el){
+  const wasActive=el.classList.contains('active');
+  document.querySelectorAll('#cashout-purpose-pills .pill').forEach(p=>p.classList.remove('active'));
+  cashOutPurpose=wasActive?'':(el.dataset.v);
+  if(!wasActive){el.classList.add('active');document.getElementById('cashout-purpose-custom').value='';}
+}
+function onCashOutCustom(){
+  document.querySelectorAll('#cashout-purpose-pills .pill').forEach(p=>p.classList.remove('active'));
+  cashOutPurpose='';
+}
+function getCashOutPurpose(){return document.getElementById('cashout-purpose-custom').value.trim()||cashOutPurpose;}
+
+// ── Reason data ────────────────────────────────────────────────────────────────
+// PURPOSE reasons (no overlap with loan structure reasons below)
+const PURPOSE_REASONS = {
+  'Refinance': [
+    {label:'Better rate',     text:'The customer is seeking a more competitive variable rate to reduce the interest payable over the life of the loan.'},
+    {label:'Fixed term ended',text:'The customer is moving from a fixed rate to a variable rate product following the expiry of their fixed term.'},
+    {label:'Reduce repayments',text:'The customer is seeking to reduce their monthly repayment obligations.'}
+  ],
+  'New Purchase': [
+    {label:'Owner-occupied',  text:'The customer is purchasing an owner-occupied property to use as their primary place of residence.'},
+    {label:'Investment',      text:'The customer is purchasing an investment property to grow their property portfolio.'},
+    {label:'First home buyer',text:'The customer is a first home buyer entering the property market.'}
+  ],
+  'Pre-Approval': [
+    {label:'Assess capacity', text:'The customer is seeking pre-approval to understand their borrowing capacity prior to making an offer.'},
+    {label:'Ready to offer',  text:'The customer is actively searching for a suitable property and requires pre-approval to act quickly when found.'}
+  ],
+  'Debt Consolidation': [
+    {label:'Reduce repayments',text:'The customer is seeking to consolidate existing debts to reduce their monthly repayment obligations.'},
+    {label:'Simplify finances',text:'The customer is seeking to simplify their financial commitments by consolidating multiple debts into one facility.'}
+  ],
+  'Construction': [
+    {label:'Primary residence',text:'The customer is seeking construction finance to build their primary place of residence.'},
+    {label:'Investment',       text:'The customer is seeking construction finance for an investment property.'}
+  ],
+  'Equity Release': [
+    {label:'Investment',  text:'The customer is seeking to release equity from their property for investment purposes.'},
+    {label:'Personal use',text:'The customer is seeking to access accumulated equity for personal use.'}
+  ]
+};
+
+// LOAN STRUCTURE reasons — keyed by rate type, repay type, or feature
+const STRUCTURE_REASONS = {
+  'Variable': [
+    {label:'Rate drops',    text:'The customer is seeking to take advantage of variable interest rate movements.'},
+    {label:'Pay off sooner',text:'The variable rate structure enables the customer to make additional repayments and pay off the loan sooner.'}
+  ],
+  'Fixed': [
+    {label:'Set repayments',text:'The customer is seeking set repayments to assist with budgeting certainty.'}
+  ],
+  'Split (Variable/Fixed)': [
+    {label:'Certainty & flexibility',text:'The split structure provides a balance of certainty and flexibility in the customer\'s repayments.'}
+  ],
+  'PI': [
+    {label:'Minimise interest', text:'The customer is seeking to minimise the total interest paid over the life of the loan.'},
+    {label:'Reduce property debt',text:'The customer is seeking to decrease the debt owing on their property.'},
+    {label:'Maximise borrowing',text:'The customer is seeking to maximise the amount they can borrow with their deposit.'}
+  ],
+  'IO': [
+    {label:'Tax / accounting',     text:'The customer has selected interest only repayments for tax and accounting purposes.'},
+    {label:'Reduced income',       text:'The customer has selected interest only to accommodate a temporary reduction in income.'},
+    {label:'Non-recurring expense',text:'The customer has selected interest only to accommodate a non-recurring expense.'},
+    {label:'Variable income',      text:'The customer\'s income is variable and unpredictable, making interest only repayments more suitable.'},
+    {label:'Non-deductible debts', text:'The customer\'s priority is paying off non-deductible debts prior to this facility.'}
+  ],
+  'offset': [
+    {label:'Savings offset',  text:'The customer is seeking to use savings or salary to reduce interest charges via the offset account.'},
+    {label:'Flexible access', text:'The customer requires the ability to access offset funds in the same way as a regular bank account.'}
+  ],
+  'redraw': [
+    {label:'Redraw access',text:'The customer requires the ability to access prepaid funds via redraw if needed.'}
+  ]
+};
+
+// ── Render combined reason section ─────────────────────────────────────────────
+function renderReasonSection(){
+  const wrap=document.getElementById('reason-wrap');
+  const purposeKeys=[...selectedPurposes].filter(p=>p!=='Cash Out'&&PURPOSE_REASONS[p]);
+  const structureKeys=[];
+  if(loanRateType&&STRUCTURE_REASONS[loanRateType]) structureKeys.push(loanRateType);
+  if(loanRepayType&&STRUCTURE_REASONS[loanRepayType]) structureKeys.push(loanRepayType);
+  loanFeatures.forEach(f=>{if(STRUCTURE_REASONS[f]) structureKeys.push(f);});
+
+  if(!purposeKeys.length&&!structureKeys.length){
+    wrap.innerHTML='<p class="qr-empty">Select a loan purpose or loan structure above to see options.</p>';
+    return;
+  }
+
+  wrap.innerHTML='';
+
+  // Purpose reason group
+  if(purposeKeys.length){
+    const sec=makeSectionEl('Loan purpose',purposeKeys.flatMap(k=>PURPOSE_REASONS[k]));
+    wrap.appendChild(sec);
+  }
+
+  // Structure reason group
+  if(structureKeys.length){
+    if(purposeKeys.length){const d=document.createElement('div');d.className='qr-divider';wrap.appendChild(d);}
+    const labels={'Variable':'Variable rate','Fixed':'Fixed rate','Split (Variable/Fixed)':'Split rate',
+      'PI':'P&I repayment','IO':'Interest only','offset':'Offset','redraw':'Redraw'};
+    const combined=structureKeys.flatMap(k=>STRUCTURE_REASONS[k]);
+    // Deduplicate by text
+    const unique=combined.filter((r,i)=>combined.findIndex(x=>x.text===r.text)===i);
+    const sec=makeSectionEl('Loan structure',unique);
+    wrap.appendChild(sec);
+  }
+}
+
+function makeSectionEl(labelText,reasons){
+  const sec=document.createElement('div');
+  sec.className='qr-section';
+  const lbl=document.createElement('div');
+  lbl.className='qr-section-label';
+  lbl.textContent=labelText;
+  sec.appendChild(lbl);
+  const grp=document.createElement('div');
+  grp.className='qr-group';
+  reasons.forEach(r=>{
+    const active=selectedReasons.has(r.text);
+    const btn=document.createElement('button');
+    btn.className='qr-btn'+(active?' active':'');
+    btn.textContent=r.label;
+    btn.title=r.text;
+    btn.onclick=()=>{
+      if(selectedReasons.has(r.text)){selectedReasons.delete(r.text);btn.classList.remove('active');}
+      else{selectedReasons.add(r.text);btn.classList.add('active');}
+    };
+    grp.appendChild(btn);
+  });
+  sec.appendChild(grp);
+  return sec;
+}
+
+// ── Val type ───────────────────────────────────────────────────────────────────
+function setValType(t,btn){
+  valType=t;
+  document.querySelectorAll('.toggle-opt').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── PDF import ─────────────────────────────────────────────────────────────────
+const KNOWN_LENDERS=[
+  // Big four + majors
+  'ANZ','CBA','NAB','Westpac',
+  // Acronym banks
+  'AMP','ING','BOQ','IMB','HSBC','RAMS','STG','BOM',
+  // Full-name banks — order matters: longer/more specific names first
+  'Bank of Melbourne','Bank of Queensland','Bank Australia','Bank SA',
+  'St George','Bankwest','Macquarie','Suncorp','Bendigo',
+  'Heritage Bank','Greater Bank','Newcastle Permanent',
+  'Teachers Mutual Bank','UniBank','Police Bank',
+  'Australian Military Bank','Beyond Bank',
+  'Credit Union Australia','Gateway Bank',
+  'Regional Australia Bank','Rural Bank',
+  'Virgin Money','ME Bank','UBank',
+  'Liberty','Pepper','La Trobe','Firstmac',
+  'Athena','Reduce Home Loans','Well Home Loans',
+  'Homestar Finance','loans.com.au','Tic:Toc',
+  'P&N Bank','G&C Mutual Bank'
+];
+
+async function extractPDFText(file){
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  let text='';
+  for(let i=1;i<=pdf.numPages;i++){
+    const page=await pdf.getPage(i);
+    const c=await page.getTextContent();
+    text+=c.items.map(it=>it.str).join(' ')+'\n';
+  }
+  return text;
+}
+function extractPDFFields(text){
+  // ── Lender ────────────────────────────────────────────────────────────────
+  // Primary: structural extraction — in Aussie PDFs the lender name always
+  // appears between "aussie.com.au/dashboard" and "Total loan package".
+  // This works for any lender regardless of whether it's in the known list.
+  let lender='';
+  const structMatch=text.match(/aussie\.com\.au\/dashboard\s+([A-Za-z][A-Za-z0-9&\s.'-]+?)\s+Total\s+loan\s+package/i);
+  if(structMatch) lender=smartCase(structMatch[1].trim());
+
+  // Fallback: scan known lender list (handles non-Aussie PDFs)
+  if(!lender){
+    for(const l of KNOWN_LENDERS){
+      if(new RegExp('\\b'+l.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(text)){lender=smartCase(l);break;}
+    }
+  }
+
+  // ── Rate type ─────────────────────────────────────────────────────────────
+  // "SPLIT 1" and "Fixed Rate" in disclosures are NOT the loan rate type.
+  // Priority 1: product description parenthetical e.g. "(P & I - Owner Occupied - Variable)"
+  // Priority 2: "Rate: 6.18% variable" label line
+  // Priority 3: "Comparison rate: X% variable" label line
+  let rateType='';
+  const descMatches=[...text.matchAll(/\([^)]*?\b(variable|fixed)\b[^)]*?\)/gi)].map(m=>m[0].toLowerCase());
+  for(const d of descMatches){
+    if(d.includes('variable')&&d.includes('fixed')){rateType='Split (Variable/Fixed)';break;}
+    if(d.includes('variable')){rateType='Variable';break;}
+    if(d.includes('fixed'))   {rateType='Fixed';   break;}
+  }
+  if(!rateType){
+    const rm=text.match(/\bRate:\s*[\d.]+%\s*(variable|fixed)/i);
+    if(rm) rateType=rm[1][0].toUpperCase()+rm[1].slice(1).toLowerCase();
+  }
+  if(!rateType){
+    const cm=text.match(/Comparison\s+rate:\s*[\d.]+%\s*(variable|fixed)/i);
+    if(cm) rateType=cm[1][0].toUpperCase()+cm[1].slice(1).toLowerCase();
+  }
+
+  // ── Repayment type ────────────────────────────────────────────────────────
+  // ONLY look at the explicit "Repayment type:" field.
+  // PDFs include "Interest Only" in general disclosures even for P&I loans — 
+  // broad text scanning gives false positives.
+  let repayType='';
+  const repayLine=text.match(/Repayment\s+type:\s*([^\n\r]+)/i);
+  if(repayLine){
+    const rt=repayLine[1].toLowerCase();
+    if(rt.includes('interest only'))                             repayType='IO';
+    else if(rt.includes('principal')||rt.includes('p & i'))     repayType='PI';
+  }
+  // Fallback: product description parenthetical only
+  if(!repayType){
+    for(const d of descMatches){
+      if(d.includes('p & i')||d.includes('principal')){repayType='PI';break;}
+      if(d.includes('interest only'))                  {repayType='IO';break;}
+    }
+  }
+
+  // ── Features ──────────────────────────────────────────────────────────────
+  const features=[];
+  if(/offset\s*[-\u2013]\s*available/i.test(text))  features.push('offset');
+  if(/redraw\s*[-\u2013]\s*available/i.test(text))  features.push('redraw');
+
+  return{lender,rateType,repayType,features};
+}
+async function processPDFFile(file){
+  if(!file||file.type!=='application/pdf') return;
+  setStatus('pdf-status','loading','Reading PDF\u2026');
+  document.getElementById('pdf-clear').style.display='inline-flex';
+  try{
+    const text=await extractPDFText(file);
+    const f=extractPDFFields(text);
+    const filled=[];
+    if(f.lender){document.getElementById('to-lender').value=f.lender;filled.push('lender');}
+    if(f.rateType){
+      const pill=document.querySelector('#rate-pills .pill[data-v="'+f.rateType+'"]');
+      if(pill){setRateType(pill);filled.push('rate type');}
+    }
+    if(f.repayType){
+      const pill=document.querySelector('#repay-pills .pill[data-v="'+f.repayType+'"]');
+      if(pill){setRepayType(pill);filled.push('repayment type');}
+    }
+    if(f.features.length){
+      f.features.forEach(feat=>{
+        const pill=document.querySelector('#feature-pills .pill[data-v="'+feat+'"]');
+        if(pill&&!loanFeatures.has(feat)){toggleFeature(pill);}
+      });
+      filled.push('features');
+    }
+    setStatus('pdf-status',filled.length?'success':'error',
+      filled.length?'\u2713 Imported: '+filled.join(', '):'\u26a0 No fields found \u2014 check PDF');
+  }catch(err){
+    setStatus('pdf-status','error','\u26a0 Could not read PDF');
+    document.getElementById('pdf-clear').style.display='none';
+    console.error(err);
+  }
+}
+function onPDFSelected(e){
+  const file=e.target.files[0];if(!file)return;
+  processPDFFile(file);e.target.value='';
+}
+function clearPDFImport(){
+  // Reset everything the PDF set
+  document.getElementById('to-lender').value='';
+  loanRateType='';loanRepayType='';loanFeatures=new Set();
+  document.querySelectorAll('#rate-pills .pill,#repay-pills .pill,#feature-pills .pill')
+    .forEach(p=>p.classList.remove('active'));
+  renderReasonSection();
+  document.getElementById('pdf-status').style.display='none';
+  document.getElementById('pdf-clear').style.display='none';
+  document.getElementById('pdf-input').value='';
+}
+
+// ── Image preprocessing ────────────────────────────────────────────────────────
+function preprocessToCanvas(blob,{cropTop=0,cropBottom=1,scale=4}={}){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    const url=URL.createObjectURL(blob);
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      const srcW=img.naturalWidth,srcH=img.naturalHeight;
+      const srcY=Math.floor(srcH*cropTop),srcH2=Math.floor(srcH*(cropBottom-cropTop));
+      const PAD=8;
+      const canvas=document.createElement('canvas');
+      canvas.width=srcW*scale+PAD*2;canvas.height=srcH2*scale+PAD*2;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,srcY,srcW,srcH2,PAD,PAD,srcW*scale,srcH2*scale);
+      const id=ctx.getImageData(0,0,canvas.width,canvas.height);
+      const data=id.data;
+      for(let i=0;i<data.length;i+=4){
+        const g=0.299*data[i]+0.587*data[i+1]+0.114*data[i+2];
+        const v=g<150?0:255;data[i]=data[i+1]=data[i+2]=v;
+      }
+      ctx.putImageData(id,0,0);resolve(canvas);
+    };
+    img.onerror=reject;img.src=url;
+  });
+}
+
+// ── OCR extraction (fixed comma-as-period issue) ───────────────────────────────
+// OCR sometimes reads thousands-separator commas as decimal points.
+// "$1,445" may come through as "$1.445".
+// We detect this by checking if a number after "$" has EXACTLY 3 digits after
+// the separator (classic thousands pattern) and treat those as integers.
+function normalizeNMSStr(raw){
+  // raw is the captured group after "$", e.g. "1,445" or "1.445" or "208"
+  const s=raw.replace(/\s/g,'');
+  const m=s.match(/^([0-9]+)[.,]([0-9]{3})$/); // thousands pattern
+  if(m) return m[1]+m[2]; // "1445"
+  return s.replace(/,/g,''); // remove any commas, keep as-is
+}
+
+// Valid DTI: 1-2 decimal places, value 0.5–20
+// Rejects "1.445" (3 dp) which is a misread thousands NMS value
+function isValidDTI(s){
+  if(!/^[0-9]+\.[0-9]{1,2}$/.test(s.trim())) return false;
+  const v=parseFloat(s);
+  return v>=0.5&&v<=20;
+}
+
+// Extract NMS dollar value from a single OCR line.
+// Handles three OCR corruption patterns for thousands separators:
+//   "$1,445"  → comma preserved              → "1445"
+//   "$1.445"  → OCR misread comma as period  → "1445"  (normalizeNMSStr)
+//   "$1 445"  → OCR misread comma as space   → "1445"  (NEW)
+function extractNMSFromLine(line){
+  let m=line.match(/\$\s*([0-9]+[.,][0-9]+)/);      // comma or period
+  if(m) return normalizeNMSStr(m[1]);
+  m=line.match(/\$\s*([0-9]{1,3})\s+([0-9]{3})(?!\d)/); // space-thousands
+  if(m) return m[1]+m[2];
+  m=line.match(/\$\s*([0-9]+)/);                     // plain integer
+  if(m) return normalizeNMSStr(m[1]);
+  return '';
+}
+
+function extractNMSDTI(rawText){
+  const clean=rawText.replace(/[^\x20-\x7E\n\r]/g,' ');
+  const lines=clean.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  let nms='',dti='';
+
+  // Find the label line containing both NMS and DTI
+  const li=lines.findIndex(l=>/\bNMS\b/i.test(l)&&/\bDTI\b/i.test(l));
+
+  if(li>=0){
+    for(let j=li+1;j<Math.min(li+5,lines.length);j++){
+      const vl=lines[j];
+      if(!nms) nms=extractNMSFromLine(vl);
+      if(!dti){
+        const candidates=[...vl.matchAll(/\b([0-9]+\.[0-9]{1,2})(?![0-9])/g)].map(m=>m[1]);
+        dti=candidates.find(isValidDTI)||'';
+      }
+      if(nms&&dti) break;
+    }
+  }
+
+  if(!nms||!dti){
+    for(let i=0;i<lines.length;i++){
+      const hasNMS=/\bNMS\b/i.test(lines[i]);
+      const hasDTI=/\bDTI\b/i.test(lines[i]);
+      const combined=lines[i]+' '+(lines[i+1]||'');
+      if(hasNMS&&!nms) nms=extractNMSFromLine(combined);
+      if(hasDTI&&!dti){
+        const cands=[...combined.matchAll(/\b([0-9]+\.[0-9]{1,2})(?![0-9])/g)].map(m=>m[1]);
+        dti=cands.find(isValidDTI)||'';
+      }
+    }
+  }
+
+  // Global fallback
+  if(!nms) nms=extractNMSFromLine(clean);
+  if(!dti){
+    const cands=[...clean.matchAll(/\b([0-9]+\.[0-9]{1,2})(?![0-9])/g)].map(m=>m[1]);
+    dti=cands.find(isValidDTI)||'';
+  }
+
+  return{nms,dti};
+}
+
+function extractLenderFromText(text){
+  for(const l of KNOWN_LENDERS){
+    if(new RegExp('\\b'+l.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(text))
+      return smartCase(l);
+  }
+  return '';
+}
+
+// ── Paste handler ──────────────────────────────────────────────────────────────
+document.addEventListener('paste',async(e)=>{
+  if(document.activeElement.id!=='paste-zone') return;
+  const imgItem=[...e.clipboardData.items].find(i=>i.type.startsWith('image/'));
+  if(!imgItem) return;
+  e.preventDefault();
+  const blob=imgItem.getAsFile();
+  const previewUrl=URL.createObjectURL(blob);
+  const prev=document.getElementById('paste-preview');
+  prev.src=previewUrl;prev.style.display='block';
+  prev.onload=()=>URL.revokeObjectURL(previewUrl);
+  document.getElementById('paste-clear').style.display='flex';
+  setStatus('paste-status','loading','Preprocessing image\u2026');
+  try{
+    // Bottom crop 65-100%: captures NMS/DTI row for most card layouts
+    const btmCanvas=await preprocessToCanvas(blob,{cropTop:0.65,cropBottom:1.0,scale:4});
+    setStatus('paste-status','loading','Running OCR\u2026');
+    const btmResult=await Tesseract.recognize(btmCanvas,'eng',{
+      logger:m=>{if(m.status==='recognizing text') setStatus('paste-status','loading',`Reading\u2026 ${Math.round(m.progress*100)}%`);}
+    });
+    console.log('Bottom OCR:\n',btmResult.data.text);
+    let{nms,dti}=extractNMSDTI(btmResult.data.text);
+
+    // Fallback: full image if either value missing
+    if(!nms||!dti){
+      setStatus('paste-status','loading','Trying full image\u2026');
+      const fullCanvas=await preprocessToCanvas(blob,{cropTop:0,cropBottom:1,scale:3});
+      const fullResult=await Tesseract.recognize(fullCanvas,'eng',{});
+      console.log('Full OCR:\n',fullResult.data.text);
+      const fb=extractNMSDTI(fullResult.data.text);
+      if(!nms) nms=fb.nms;
+      if(!dti) dti=fb.dti;
+    }
+
+    // Top crop for lender
+    const topCanvas=await preprocessToCanvas(blob,{cropTop:0,cropBottom:0.25,scale:3});
+    const topResult=await Tesseract.recognize(topCanvas,'eng',{});
+    const lender=extractLenderFromText(topResult.data.text);
+
+    const filled=[];
+    if(nms){const nmsEl=document.getElementById('nms');nmsEl.value=nms;formatMoneyInput(nmsEl);filled.push('NMS $'+nmsEl.value);}
+    if(dti){document.getElementById('dti').value=dti;filled.push('DTI '+dti);}
+    if(lender){detectedLender=lender;document.getElementById('lender-suggest-text').textContent='Detected lender: '+lender;document.getElementById('lender-suggest').classList.add('show');}
+    if(filled.length) setStatus('paste-status','success','\u2713 '+filled.join(' \u00b7 ')+' \u2014 verify below');
+    else setStatus('paste-status','error','\u26a0 Values not detected \u2014 enter manually below');
+  }catch(err){setStatus('paste-status','error','\u26a0 OCR failed \u2014 enter manually below');console.error(err);}
+});
+
+function clearPasteZone(){
+  const p=document.getElementById('paste-preview');p.src='';p.style.display='none';
+  document.getElementById('paste-clear').style.display='none';
+  document.getElementById('paste-status').style.display='none';
+  document.getElementById('lender-suggest').classList.remove('show');
+}
+function applyLender(){if(detectedLender) document.getElementById('to-lender').value=detectedLender;dismissLender();}
+function dismissLender(){document.getElementById('lender-suggest').classList.remove('show');}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function setStatus(id,type,msg){const el=document.getElementById(id);el.style.display='inline-flex';el.className='status-badge '+type;el.textContent=msg;}
+function v(id){return document.getElementById(id).value.trim();}
+function esc(s){return(s||'').replace(/"/g,'&quot;');}
+
+// Live thousands-separator formatting for dollar fields — preserves cursor position
+// by tracking distance from the end of the string (digit count doesn't change on
+// re-format, only comma placement does, so anchoring to the end keeps typing natural).
+function formatMoneyInput(el){
+  const cursorFromEnd = el.value.length - el.selectionStart;
+  const raw = el.value.replace(/[^\d]/g,'');
+  const formatted = raw ? Number(raw).toLocaleString('en-AU') : '';
+  el.value = formatted;
+  const newPos = Math.max(0, formatted.length - cursorFromEnd);
+  try { el.setSelectionRange(newPos, newPos); } catch(e) {}
+}
+
+// ── Clear fields ───────────────────────────────────────────────────────────────
+function clearFields(){
+  if(!confirm('Clear all fields? This cannot be undone.')) return;
+  applicants=[{name:'',score:'',repayPhrase:'none',customPhrase:''}];
+  selectedPurposes=new Set();selectedReasons=new Set();
+  valType='Estimate';cashOutPurpose='';detectedLender='';
+  loanRateType='';loanRepayType='';loanFeatures=new Set();
+  document.querySelectorAll('.pill.active,.qr-btn.active').forEach(p=>p.classList.remove('active'));
+  ['from-lender','to-lender','cashout-amount','cashout-purpose-custom',
+   'property-address','valex-id','val-amount',
+   'tba-suburb','tba-val-amount',
+   'nms','dti','extra-notes','purpose-freetext']
+  .forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('tba-state').value='';
+  const tbaCb=document.getElementById('address-tba');
+  tbaCb.checked=false;toggleTBA(tbaCb);;
+  document.querySelectorAll('.toggle-opt').forEach((b,i)=>b.classList.toggle('active',i===0));
+  clearPasteZone();clearPDFImport();
+  document.getElementById('cashout-block').classList.remove('show');
+  document.getElementById('output-card').style.display='none';
+  renderApplicants();renderReasonSection();updateConditionals();
+}
+
+// ── Summary generation ─────────────────────────────────────────────────────────
+function buildLoanStructure(){
+  const parts=[];
+  if(loanRateType){
+    if(loanRateType==='Split (Variable/Fixed)') parts.push('split (variable/fixed) rate');
+    else parts.push(loanRateType.toLowerCase()+' rate');
+  }
+  if(loanRepayType==='PI') parts.push('principal & interest');
+  else if(loanRepayType==='IO') parts.push('interest only');
+  if(!parts.length) return '';
+  let s='The proposed facility is structured as a '+parts.join(', ')+' loan';
+  const feats=[];
+  if(loanFeatures.has('offset')) feats.push('offset');
+  if(loanFeatures.has('redraw')) feats.push('redraw');
+  if(feats.length) s+=' with '+feats.join(' and ')+' facilit'+(feats.length>1?'ies':'y');
+  return s+'.';
+}
+
+function buildOpening(){
+  const n=applicants.length;
+  const subj=n===1?'The applicant':'The applicants';
+  const verb=n===1?'is':'are';
+  const loans=n===1?'loan':'loans';
+  const from=v('from-lender'),to=v('to-lender')||'[To Lender]';
+  const hasRef=selectedPurposes.has('Refinance');
+  const hasPurch=selectedPurposes.has('New Purchase');
+  const hasPre=selectedPurposes.has('Pre-Approval');
+  const hasCash=selectedPurposes.has('Cash Out');
+  const hasDebt=selectedPurposes.has('Debt Consolidation');
+  const hasCon=selectedPurposes.has('Construction');
+  const hasEq=selectedPurposes.has('Equity Release');
+  const isRefi=hasRef||hasCash||hasDebt||hasEq;
+  const sentences=[];
+  if(isRefi){
+    let s=`${subj} ${verb} seeking to refinance their current home ${loans}${from?' from '+from:''} to ${to}`;
+    if(hasCash){const amt=v('cashout-amount'),cp=getCashOutPurpose();s+=`, including a cash out of $${amt||'[Amount]'}${cp?' for '+cp:''}`;}
+    if(hasDebt) s+=', and consolidate existing debts into the new facility';
+    sentences.push(s+'.');
+  }
+  if(hasPurch){const intro=(isRefi||sentences.length)?`The ${n>1?'applicants are':'applicant is'} also seeking`:`${subj} ${verb} seeking`;sentences.push(`${intro} to purchase a new property, with finance arranged through ${to}.`);}
+  if(hasPre) sentences.push(`${subj} ${verb} seeking pre-approval with ${to}.`);
+  if(hasCon) sentences.push(`${subj} ${verb} seeking construction finance through ${to}.`);
+  if(!sentences.length) sentences.push(`${subj} ${verb} seeking a home loan through ${to}.`);
+  const ls=buildLoanStructure();
+  if(ls) sentences.push(ls);
+  return sentences.join(' ');
+}
+
+// Title-case a person's name, handling hyphens ("smith-jones" → "Smith-Jones")
+function titleCaseName(s){
+  if(!s) return '';
+  return s.trim().split(/\s+/).map(word=>
+    word.split('-').map(part=>part?part[0].toUpperCase()+part.slice(1).toLowerCase():'').join('-')
+  ).join(' ');
+}
+function applyNameCase(el){ el.value=titleCaseName(el.value); }
+
+// Live version for while-typing use — unlike titleCaseName, this never trims or
+// collapses whitespace, so a trailing space (needed to start a second word) isn't
+// stripped out from under the user on every keystroke.
+function liveTitleCase(s){
+  let result = '';
+  let capNext = true;
+  for (let i = 0; i < s.length; i++){
+    const ch = s[i];
+    if (ch === ' ' || ch === '-'){
+      result += ch;
+      capNext = true;
+    } else if (/[a-zA-Z]/.test(ch)){
+      result += capNext ? ch.toUpperCase() : ch.toLowerCase();
+      capNext = false;
+    } else {
+      result += ch;
+    }
+  }
+  return result;
+}
+function onApplicantNameInput(i, el){
+  const pos = el.selectionStart;
+  const cased = liveTitleCase(el.value);
+  applicants[i].name = cased;
+  el.value = cased;
+  try { el.setSelectionRange(pos, pos); } catch(e) {}
+}
+
+// Merge repeated-opener sentences into compound sentences for natural flow.
+// "The customer is seeking X. The customer is seeking Y. The customer is seeking Z."
+// → "The customer is seeking X, Y, and Z."
+// Groups: "seeking", "elected", everything else appended as-is.
+function formatReasonText(sentences){
+  if(!sentences.length) return '';
+  if(sentences.length===1) return sentences[0];
+
+  const seeking=[], elected=[], other=[];
+  sentences.forEach(s=>{
+    if(/^The customer is seeking /i.test(s))      seeking.push(s);
+    else if(/^The customer has elected /i.test(s)) elected.push(s);
+    else                                            other.push(s);
+  });
+
+  function mergeGroup(arr, prefix){
+    if(!arr.length) return null;
+    if(arr.length===1) return arr[0];
+    const phrases=arr.map(s=>s.replace(new RegExp('^'+prefix+'\\s*','i'),'').replace(/\.$/,'').trim());
+    const last=phrases.pop();
+    return `${prefix} ${phrases.join(', ')}, and ${last}.`;
+  }
+
+  return [
+    mergeGroup(seeking,'The customer is seeking'),
+    mergeGroup(elected,'The customer has elected'),
+    ...other
+  ].filter(Boolean).join(' ');
+}
+
+function buildCharacter(){
+  const parts=applicants.map((a,i)=>{
+    const name=titleCaseName(a.name)||`Applicant ${i+1}`;
+    const score=a.score||'[Score]';
+    const desc=creditDesc(a.score);
+    const phrase=getRepayPhrase(a);
+    return `${name} holds ${desc} credit rating of ${score}${phrase?' '+phrase:''}.`;
+  });
+  return 'Character: '+parts.join(' ');
+}
+
+function generate(){
+  const opening=buildOpening();
+  const reasons=[...selectedReasons];
+  const ft=v('purpose-freetext');if(ft) reasons.push(ft);
+  const reasonText=formatReasonText(reasons);
+  const isTBA=document.getElementById('address-tba').checked;
+  let collateral;
+  if(isTBA){
+    const suburb=v('tba-suburb')||'[Suburb]';
+    const state=document.getElementById('tba-state').value||'[State]';
+    const tbaVal=v('tba-val-amount')||'[Value]';
+    collateral=`Collateral: The property used as security is "1 TBA Street, ${suburb} ${state}". ${valType} Val $${tbaVal}`;
+  } else {
+    const addr=v('property-address')||'[Property Address]';
+    const vid=v('valex-id')||'[Valex ID]';
+    const vamt=v('val-amount')||'[Value]';
+    collateral=`Collateral: The property used as security is "${addr}". Valex ID ${vid} ${valType} Val $${vamt}`;
+  }
+  const capacity=`Capacity: Application services by $${v('nms')||'[NMS]'} NMS. DTI is ${v('dti')||'[DTI]'}`;
+  const character=buildCharacter();
+  let result=opening;
+  if(reasonText) result+='\n\n'+reasonText;
+  result+='\n\n'+collateral+'\n'+capacity+'\n'+character;
+  const notes=v('extra-notes');if(notes) result+='\n\nNotes: '+notes;
+  document.getElementById('output-text').textContent=result;
+  const card=document.getElementById('output-card');card.style.display='block';
+  setTimeout(()=>card.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+
+function copyText(){
+  navigator.clipboard.writeText(document.getElementById('output-text').textContent).then(()=>{
+    const btn=document.getElementById('copy-btn');
+    btn.classList.add('done');btn.textContent='\u2713 Copied to clipboard';
+    setTimeout(()=>{btn.classList.remove('done');btn.textContent='Copy to clipboard';},2000);
+  });
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+renderApplicants();updateConditionals();renderReasonSection();
+</script>
+</body>
+</html>

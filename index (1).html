@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>The Aussie Broker Workflow Accelerator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green:       #0a7c5c;
+  --green-light: #e6f5f0;
+  --green-mid:   #1aab82;
+  --navy:        #0d1f2d;
+  --navy-mid:    #162f44;
+  --slate:       #4a6072;
+  --border:      #e2e8ed;
+  --bg:          #f4f6f8;
+  --white:       #ffffff;
+  --amber:       #b45309;
+  --amber-light: #fef3e2;
+  --purple:      #5b3fa6;
+  --purple-light:#f0ecfb;
+  --blue:        #1d5fad;
+  --blue-light:  #eaf1fb;
+  --coral:       #c0392b;
+  --coral-light: #fdecea;
+  --beta:        #7c3aed;
+  --beta-light:  #f3eeff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--navy); min-height: 100vh; }
+
+.header {
+  background: var(--navy);
+  padding: 0 2.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 68px; position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.22);
+}
+.logo { display: flex; align-items: center; gap: 14px; }
+.logo-mark {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--green) 0%, var(--green-mid) 100%);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'DM Serif Display', serif; font-size: 20px; color: white;
+}
+.logo-name {
+  font-family: 'DM Serif Display', serif;
+  font-size: 16px; color: white; line-height: 1.2; letter-spacing: -0.2px;
+}
+.header-broker { font-size: 13px; color: rgba(255,255,255,0.45); font-weight: 300; }
+
+.hero {
+  background: linear-gradient(140deg, var(--navy) 0%, var(--navy-mid) 100%);
+  padding: 4rem 2.5rem 3.5rem;
+  position: relative; overflow: hidden;
+}
+.hero-glow-1 {
+  position: absolute; top: -80px; right: -40px; width: 380px; height: 380px;
+  background: radial-gradient(circle, rgba(10,124,92,0.16) 0%, transparent 65%);
+  pointer-events: none;
+}
+.hero-glow-2 {
+  position: absolute; bottom: -60px; left: 15%; width: 260px; height: 260px;
+  background: radial-gradient(circle, rgba(26,171,130,0.09) 0%, transparent 65%);
+  pointer-events: none;
+}
+.hero-inner { max-width: 960px; margin: 0 auto; position: relative; }
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--green-mid); margin-bottom: 16px;
+}
+.hero-eyebrow::before { content: ''; width: 20px; height: 1.5px; background: var(--green-mid); }
+.hero-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: clamp(30px, 4.5vw, 48px);
+  color: white; line-height: 1.12; letter-spacing: -0.8px; margin-bottom: 16px;
+}
+.hero-title em { font-style: italic; color: var(--green-mid); }
+.hero-sub {
+  font-size: 15px; color: rgba(255,255,255,0.5);
+  font-weight: 300; max-width: 520px; line-height: 1.65; margin-bottom: 2rem;
+}
+.hero-stats { display: flex; gap: 2.5rem; flex-wrap: wrap; }
+.hero-stat-num { font-family: 'DM Serif Display', serif; font-size: 32px; color: white; line-height: 1; }
+.hero-stat-num span { color: var(--green-mid); }
+.hero-stat-num span.beta { color: #b794f4; }
+.hero-stat-lbl { font-size: 12px; color: rgba(255,255,255,0.4); font-weight: 300; margin-top: 3px; }
+.hero-stat-lbl.beta { color: #b794f4; }
+
+.main { max-width: 960px; margin: 0 auto; padding: 2.5rem 2.5rem 5rem; }
+
+.section { margin-bottom: 2.5rem; }
+.section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 1rem; }
+.section-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.section-label { font-size: 13px; font-weight: 600; color: var(--navy); letter-spacing: -0.1px; }
+.section-line { flex: 1; height: 1px; background: var(--border); }
+.section-count { font-size: 12px; color: #aaa; font-weight: 300; }
+
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }
+
+.tool-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.4rem;
+  text-decoration: none; display: block;
+  position: relative; overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.tool-card.live:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,0,0,0.1); border-color: transparent; }
+.tool-card.live { cursor: pointer; }
+.tool-card.soon { cursor: default; opacity: 0.65; }
+.tool-card.soon:hover { transform: none; box-shadow: none; }
+
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.card-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+.ic-green  { background: var(--green-light); }
+.ic-amber  { background: var(--amber-light); }
+.ic-purple { background: var(--purple-light); }
+.ic-blue   { background: var(--blue-light); }
+.ic-coral  { background: var(--coral-light); }
+.ic-slate  { background: #f0f2f4; }
+.ic-beta   { background: var(--beta-light); }
+
+.card-badge {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.07em;
+  text-transform: uppercase; padding: 3px 8px; border-radius: 20px; white-space: nowrap;
+}
+.badge-live { background: var(--green-light); color: var(--green); }
+.badge-soon { background: #f0f1f3; color: #999; }
+.badge-next { background: #fff8e1; color: #e65100; }
+.badge-beta { background: var(--beta-light); color: var(--beta); }
+
+.card-title { font-size: 14.5px; font-weight: 600; color: var(--navy); margin-bottom: 6px; line-height: 1.3; }
+.card-desc  { font-size: 12.5px; color: var(--slate); font-weight: 300; line-height: 1.6; margin-bottom: 14px; }
+.card-footer { display: flex; align-items: center; justify-content: space-between; }
+.card-arrow { font-size: 16px; color: #ccc; transition: color 0.15s, transform 0.15s; }
+.tool-card.live:hover .card-arrow { color: var(--green); transform: translateX(3px); }
+
+.step-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: #aab; margin-bottom: 10px;
+}
+.step-pill::before {
+  content: '';
+  display: inline-block; width: 16px; height: 1px;
+  background: currentColor; flex-shrink: 0;
+}
+
+.footer {
+  text-align: center; padding: 1.5rem 2rem;
+  font-size: 12px; color: #b0b8c1;
+  border-top: 1px solid var(--border);
+}
+.footer strong { color: var(--slate); font-weight: 500; }
+
+@media (max-width: 600px) {
+  .header { padding: 0 1.25rem; }
+  .hero { padding: 2.5rem 1.25rem 2.5rem; }
+  .main { padding: 1.5rem 1.25rem 4rem; }
+  .hero-stats { gap: 1.5rem; }
+  .logo-name { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-mark">A</div>
+    <div>
+      <div class="logo-name">The Aussie Broker<br/>Workflow Accelerator</div>
+    </div>
+  </div>
+  <div class="header-broker">Joshua Coppolelli</div>
+</header>
+
+<section class="hero">
+  <div class="hero-glow-1"></div>
+  <div class="hero-glow-2"></div>
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Your personal toolkit</div>
+    <h1 class="hero-title">Work smarter.<br/><em>Close more.</em></h1>
+    <p class="hero-sub">Personalised email generators, SMS templates, client calculators and document tools &mdash; built specifically for how you work.</p>
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-num"><span>7</span></div>
+        <div class="hero-stat-lbl">Live</div>
+      </div>
+      <div>
+        <div class="hero-stat-num"><span class="beta">5</span></div>
+        <div class="hero-stat-lbl beta">In beta</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">5</div>
+        <div class="hero-stat-lbl">Coming soon</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="main">
+
+  <!-- EMAIL GENERATORS -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon ic-green">&#9993;&#65039;</div>
+      <div class="section-label">Email Generators</div>
+      <div class="section-line"></div>
+      <div class="section-count">7 live &middot; 1 coming</div>
+    </div>
+    <div class="tool-grid">
+
+      <a class="tool-card live" href="post_contact_email_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-amber">&#128236;</div>
+          <span class="card-badge badge-live">Live</span>
+        </div>
+        <div class="step-pill">Step 1 &middot; First contact</div>
+        <div class="card-title">Post-Contact Follow-Up <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">First email after initial client contact &mdash; appointment confirmation, call type instructions, app download steps and document upload guide.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-live">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="loan_submission_email_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-blue">&#128228;</div>
+          <span class="card-badge badge-live">Live</span>
+        </div>
+        <div class="step-pill">Step 2 &middot; Submission</div>
+        <div class="card-title">Loan Submission <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Notify clients their application has been submitted &mdash; covering what happens next, expected timelines and what to watch out for.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-live">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="pre_approval_email_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-purple">&#128274;</div>
+          <span class="card-badge badge-live">Live</span>
+        </div>
+        <div class="step-pill">Step 2a &middot; Pre-approval (if applicable)</div>
+        <div class="card-title">Pre-Approval <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Notify clients their pre-approval has been issued &mdash; covering what it means, how long it lasts, any conditions attached and confident next steps.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-live">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="formal_approval_email_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-green">&#127881;</div>
+          <span class="card-badge badge-live">Live</span>
+        </div>
+        <div class="step-pill">Step 3 &middot; Approval</div>
+        <div class="card-title">Formal Approval <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Congratulations email upon unconditional approval &mdash; tailored to contact outcome, time of day, required next steps and survey preference.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-live">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="settlement_email_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-green">&#127937;</div>
+          <span class="card-badge badge-live">Live</span>
+        </div>
+        <div class="step-pill">Step 4 &middot; Settlement</div>
+        <div class="card-title">Settlement <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Post-settlement congratulations email &mdash; tailored to contact outcome, time of day and survey preference. Keeps the client relationship warm.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-live">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="1_month_checkin_email_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-green">&#128197;</div>
+          <span class="card-badge badge-live">Live</span>
+        </div>
+        <div class="step-pill">Step 5 &middot; 1 month post-settlement</div>
+        <div class="card-title">1-Month Check-In <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">A warm check-in one month after settlement &mdash; making sure the client has settled in, answering any early questions and reinforcing your ongoing support.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-live">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="anniversary_email_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-green">&#127968;</div>
+          <span class="card-badge badge-live">Live</span>
+        </div>
+        <div class="step-pill">Step 6 &middot; 1 year post-settlement</div>
+        <div class="card-title">1-Year Anniversary Check-In <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Annual client review with property valuations, equity scenarios, RBA rate context and a fully personalised email &mdash; ready to send in minutes.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-live">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <div class="tool-card soon">
+        <div class="card-top">
+          <div class="card-icon ic-coral">&#128682;</div>
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+        <div class="card-title">Client Closed Lost</div>
+        <div class="card-desc">A graceful, no-pressure close for leads that didn't proceed &mdash; leaves the door open, maintains the relationship and keeps you top of mind for when they're ready.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- REQUIRED ACTIONS (RAs) -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon ic-slate">&#128196;</div>
+      <div class="section-label">Required Actions (RAs)</div>
+      <div class="section-line"></div>
+      <div class="section-count">3 beta &middot; 3 coming</div>
+    </div>
+    <div class="tool-grid">
+
+      <a class="tool-card live" href="bid_notes_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-beta">&#9989;</div>
+          <span class="card-badge badge-beta">Beta</span>
+        </div>
+        <div class="card-title">BID Notes Generator <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Paste your lender comparison summary and generate Best Interests Duty compliance notes &mdash; with checkbox-driven reasons, loan structure narrative and all options documented.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-beta">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="loan_summary_notes.html">
+        <div class="card-top">
+          <div class="card-icon ic-blue">&#128203;</div>
+          <span class="card-badge badge-beta">Beta</span>
+        </div>
+        <div class="card-title">Loan Summary Notes <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Generate clear, structured loan summary notes covering loan details, structure, repayments and key features &mdash; ready to attach to your client file.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-beta">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="esign_voi_sms_generator.html">
+        <div class="card-top">
+          <div class="card-icon ic-beta">&#128172;</div>
+          <span class="card-badge badge-beta">Beta</span>
+        </div>
+        <div class="step-pill">Submission prep &middot; Required action</div>
+        <div class="card-title">SMS Template <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Generate a ready-to-send SMS for eSign and VOI forms &mdash; with a built-in reminder mode for clients who haven't actioned within 12&ndash;24 hours.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-beta">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <div class="tool-card soon">
+        <div class="card-top">
+          <div class="card-icon ic-coral">&#128221;</div>
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+        <div class="card-title">Client Onboarding Pack</div>
+        <div class="card-desc">Generate a personalised onboarding document for new clients &mdash; covering the loan process, what to expect and key contacts.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+      </div>
+
+      <div class="tool-card soon">
+        <div class="card-top">
+          <div class="card-icon ic-purple">&#128196;</div>
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+        <div class="card-title">Loan Summary Sheet</div>
+        <div class="card-desc">A clean, client-ready summary of their loan structure, rates, repayments and key features &mdash; easy to send post-approval.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+      </div>
+
+      <div class="tool-card soon">
+        <div class="card-top">
+          <div class="card-icon ic-blue">&#128260;</div>
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+        <div class="card-title">Refinance Proposal</div>
+        <div class="card-desc">Professional one-page refinance proposal showing current vs new loan, projected savings and a clear recommendation.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CALCULATORS -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-icon ic-blue">&#128290;</div>
+      <div class="section-label">Calculators</div>
+      <div class="section-line"></div>
+      <div class="section-count">2 beta &middot; 2 coming</div>
+    </div>
+    <div class="tool-grid">
+
+      <a class="tool-card live" href="facility_term_calculator.html">
+        <div class="card-top">
+          <div class="card-icon ic-beta">&#128337;</div>
+          <span class="card-badge badge-beta">Beta</span>
+        </div>
+        <div class="card-title">Facility Term &amp; Repayment History Calculator <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Paste a CCR screenshot to work out years/months remaining on a facility and get a plain-English read on the repayment history.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-beta">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <a class="tool-card live" href="rate_comparison_tool.html">
+        <div class="card-top">
+          <div class="card-icon ic-beta">&#128202;</div>
+          <span class="card-badge badge-beta">Beta</span>
+        </div>
+        <div class="card-title">Rate Comparison Tool <span style="font-size:11px;font-weight:400;color:#888;">v1</span></div>
+        <div class="card-desc">Drop in comparison sheet or product details PDFs and build a branded, client-ready comparison &mdash; multiple lenders, loan splits, a funding summary and savings vs their current repayment, all in one document.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-beta">Open tool</span>
+          <span class="card-arrow">&#8594;</span>
+        </div>
+      </a>
+
+      <div class="tool-card soon">
+        <div class="card-top">
+          <div class="card-icon ic-blue">&#128176;</div>
+          <span class="card-badge badge-next">Up next</span>
+        </div>
+        <div class="card-title">Refinance Savings Calculator</div>
+        <div class="card-desc">Show clients exactly how much they'd save monthly and over the life of the loan by switching to a lower rate.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-next">Up next</span>
+        </div>
+      </div>
+
+      <div class="tool-card soon">
+        <div class="card-top">
+          <div class="card-icon ic-green">&#127974;</div>
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+        <div class="card-title">Borrowing Power Estimator</div>
+        <div class="card-desc">Quick borrowing capacity estimate based on income, expenses and deposit &mdash; great for first conversations with new clients.</div>
+        <div class="card-footer">
+          <span class="card-badge badge-soon">Coming soon</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <strong>The Aussie Broker Workflow Accelerator</strong> &middot; Joshua Coppolelli &middot; Aussie Home Loans
+</footer>
+
+</body>
+</html>

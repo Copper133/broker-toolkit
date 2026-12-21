@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BID Notes Generator</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f5f7; color: #1a1a1a; min-height: 100vh; }
+.page { max-width: 720px; margin: 0 auto; padding: 2rem 1rem; }
+
+/* Top nav — matches the email generator's dark nav + Live badge */
+.topnav { padding: 14px 24px; background: #161920; border-bottom: 1px solid #2a2f3f; display: flex; align-items: center; gap: 12px; }
+.topnav a { color: #7c8299; text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
+.topnav a:hover { color: #c8a96e; }
+.nav-sep { color: #4a5168; font-size: 12px; }
+.nav-current { color: #e8eaf0; font-size: 13px; font-weight: 500; }
+.nav-live { background: rgba(76,175,130,0.15); border: 1px solid rgba(76,175,130,0.35); color: #4caf82; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 20px; margin-left: 4px; }
+
+.header { margin-bottom: 1.5rem; display: flex; align-items: center; gap: 14px; }
+.header-text { flex: 1; }
+.header-text h1 { font-size: 20px; font-weight: 600; }
+.header-text p { font-size: 13px; color: #666; margin-top: 2px; }
+.clear-header-btn { font-size: 13px; color: #888; background: #fff; border: 1px solid #e2e4e8; border-radius: 6px; padding: 6px 12px; cursor: pointer; transition: color 0.15s, border-color 0.15s; white-space: nowrap; }
+.clear-header-btn:hover { color: #c0392b; border-color: #c0392b; }
+
+.card { background: #fff; border: 1px solid #e2e4e8; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+.card-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+.step-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #1a1a1a; color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; color: #555; font-weight: 500; }
+
+textarea { width: 100%; padding: 10px; border: 1px solid #d0d3d9; border-radius: 6px; resize: vertical; line-height: 1.6; color: #1a1a1a; background: #fff; outline: none; transition: border-color 0.15s; }
+textarea:focus { border-color: #3b7dd8; box-shadow: 0 0 0 3px rgba(59,125,216,0.1); }
+#pasteArea { font-size: 12.5px; font-family: 'SF Mono','Fira Code','Courier New',monospace; }
+#extraNotes { font-size: 14px; }
+
+/* Transaction type segment */
+.seg { display: flex; border: 1px solid #d0d3d9; border-radius: 6px; overflow: hidden; margin-top: 2px; }
+.seg-opt { flex: 1; padding: 9px 10px; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; border: none; background: #fff; color: #888; transition: background 0.12s, color 0.12s; line-height: 1.2; }
+.seg-opt + .seg-opt { border-left: 1px solid #d0d3d9; }
+.seg-opt.active { background: #1a1a1a; color: #fff; }
+
+.parse-btn { margin-top: 12px; width: 100%; padding: 11px; background: #1a1a1a; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; color: #fff; cursor: pointer; }
+.parse-btn:hover { background: #333; }
+
+/* Parsed option cards */
+.option-row { background: #f9fafb; border: 1px solid #e2e4e8; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.option-row:last-child { margin-bottom: 0; }
+.option-row.selected-row { background: #f0f7f4; border-color: #0a7c5c; }
+.option-info { flex: 1; min-width: 0; }
+.option-lender { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.option-split-line { font-size: 11.5px; color: #777; line-height: 1.6; }
+.option-split-label { font-weight: 600; color: #555; }
+.option-rate-col { text-align: right; flex-shrink: 0; }
+.option-rate { font-size: 20px; font-weight: 700; }
+.rate-lowest { color: #0a7c5c; }
+.rate-competitive { color: #185FA5; }
+.rate-premium { color: #b45309; }
+.rate-unknown { color: #aaa; }
+.rate-tag { font-size: 11px; font-weight: 600; color: #888; }
+.rate-avg-label { font-size: 10px; color: #aaa; margin-top: 1px; }
+.selected-badge { font-size: 11px; font-weight: 700; color: #0a7c5c; background: #dcfce7; border-radius: 4px; padding: 2px 7px; }
+.edit-link-btn { font-size: 11px; color: #888; background: #fff; border: 1px solid #e2e4e8; border-radius: 5px; padding: 3px 9px; cursor: pointer; white-space: nowrap; transition: color 0.12s, border-color 0.12s; }
+.edit-link-btn:hover { color: #3b7dd8; border-color: #3b7dd8; }
+
+/* Inline option edit form */
+.edit-form { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.edit-form-row { display: flex; flex-direction: column; gap: 3px; }
+.edit-form-row label { font-size: 10.5px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.edit-input { border: 1px solid #d0d3d9; border-radius: 6px; padding: 7px 9px; font-size: 13px; color: #1a1a1a; outline: none; width: 100%; }
+.edit-input:focus { border-color: #3b7dd8; box-shadow: 0 0 0 3px rgba(59,125,216,0.1); }
+.edit-split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.edit-actions { display: flex; gap: 8px; margin-top: 2px; }
+.edit-save-btn, .edit-cancel-btn { font-size: 12px; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.edit-save-btn { background: #0a7c5c; color: #fff; border: none; }
+.edit-save-btn:hover { background: #086a4e; }
+.edit-cancel-btn { background: #fff; border: 1px solid #d0d3d9; color: #888; }
+.edit-cancel-btn:hover { color: #c0392b; border-color: #c0392b; }
+
+/* Live reason preview */
+.reason-preview-box { margin-top: 6px; background: #f9fafb; border: 1px dashed #d0d3d9; border-radius: 8px; padding: 12px 14px; }
+.reason-preview-label { font-size: 10px; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+.reason-preview-text { font-size: 13px; line-height: 1.7; color: #555; }
+.reason-preview-text.empty { color: #aaa; font-style: italic; }
+
+/* Editable output */
+.out-text[contenteditable="true"] { cursor: text; border-radius: 6px; padding: 2px; margin: -2px; transition: box-shadow 0.15s; }
+.out-text[contenteditable="true"]:hover { box-shadow: 0 0 0 1px #e2e4e8; }
+.out-text[contenteditable="true"]:focus { outline: none; box-shadow: 0 0 0 2px rgba(59,125,216,0.35); }
+.out-section-hint { font-size: 11px; color: #aaa; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+
+.alert-box { background: #fef3c7; border: 1px solid #d97706; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #92400e; margin-bottom: 12px; }
+.err-box { background: #fef2f2; border: 1px solid #f87171; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #991b1b; margin-bottom: 12px; }
+.parsed-date { font-size: 12px; color: #666; margin-bottom: 10px; }
+.legend { display: flex; gap: 16px; font-size: 12px; color: #888; margin-bottom: 12px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+/* Reason checkboxes */
+.reason-group { margin-bottom: 18px; }
+.reason-group-label { font-size: 10px; font-weight: 700; color: #aaa; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; }
+.reason-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.reason-item { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; background: #f9fafb; border: 1px solid #e2e4e8; border-radius: 7px; padding: 8px 10px; transition: background 0.1s, border-color 0.1s; -webkit-user-select: none; user-select: none; }
+.reason-item:hover { background: #f0f7f4; border-color: #b8ddd3; }
+.reason-item input[type="checkbox"] { display: none; }
+.reason-check { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #d0d3d9; background: #fff; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: background 0.1s, border-color 0.1s; }
+.reason-item input:checked ~ .reason-check { background: #0a7c5c; border-color: #0a7c5c; }
+.reason-item input:checked ~ .reason-check::after { content: ''; display: block; width: 4px; height: 7px; border: 2px solid #fff; border-top: none; border-left: none; transform: rotate(45deg) translate(-1px,-1px); }
+.reason-item input:checked ~ .reason-text { color: #0a7c5c; font-weight: 500; }
+.reason-text { font-size: 13px; color: #444; line-height: 1.35; }
+.reason-item.auto-ticked { border-color: #b8ddd3; background: #f0f7f4; }
+
+.btn-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 1rem; }
+.gen-btn { padding: 12px; background: #1a1a1a; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; color: #fff; cursor: pointer; }
+.gen-btn:hover { background: #333; }
+.clear-btn { padding: 12px 18px; background: #fff; border: 1px solid #d0d3d9; border-radius: 8px; font-size: 14px; font-weight: 500; color: #888; cursor: pointer; white-space: nowrap; }
+.clear-btn:hover { color: #c0392b; border-color: #c0392b; }
+
+/* Output sections */
+.out-section { background: #fff; border: 1px solid #e2e4e8; border-radius: 10px; padding: 1.25rem; margin-bottom: 10px; }
+.out-section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.out-section-label { font-size: 10px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.09em; }
+.sect-copy-btn { font-size: 12px; color: #888; background: #fff; border: 1px solid #d0d3d9; border-radius: 5px; padding: 4px 10px; cursor: pointer; white-space: nowrap; transition: color 0.12s, border-color 0.12s; }
+.sect-copy-btn:hover { color: #0a7c5c; border-color: #0a7c5c; }
+.out-text { font-size: 13.5px; line-height: 1.85; color: #1a1a1a; white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.copy-all-btn { width: 100%; padding: 11px; background: #1a1a1a; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; color: #fff; cursor: pointer; margin-top: 4px; }
+.copy-all-btn:hover { background: #333; }
+
+.hidden { display: none !important; }
+
+@media(max-width:560px) {
+  .btn-row { grid-template-columns: 1fr; }
+  .option-row { flex-direction: column; align-items: flex-start; }
+  .option-rate { font-size: 16px; }
+  .reason-grid { grid-template-columns: 1fr; }
+  .seg-opt { font-size: 12px; padding: 8px 6px; }
+  .header { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <a href="index.html">&#8592; Dashboard</a>
+  <span class="nav-sep">&middot;</span>
+  <span class="nav-current">BID Notes Generator</span>
+  <span class="nav-live">Live</span>
+</nav>
+<div class="page">
+
+  <div class="header">
+    <div class="header-text">
+      <h1>BID Notes Generator</h1>
+      <p>Best Interests Duty compliance notes from comparison text</p>
+    </div>
+    <button class="clear-header-btn" onclick="clearAll(this)">Clear fields</button>
+  </div>
+
+  <!-- Step 1 -->
+  <div class="card">
+    <div class="card-title"><span class="step-num">1</span>Paste comparison text</div>
+    <div class="field">
+      <label>Paste your lender comparison summary below &mdash; supports single loans and multi-split structures</label>
+      <textarea id="pasteArea" rows="13" placeholder="Summary of compared and selected products as of 21/05/2026&#10;The customer was presented with the below options:&#10;&#10;ANZ&#10;Split 1 - $490,000, 30yr term, 6.18% variable rate, P&amp;I, Offset, Redraw&#10;Split 2 - $134,000, 30yr term, 6.39% variable rate, P&amp;I, Offset, Redraw&#10;&#10;Macquarie&#10;Split 1 - $490,000, 30yr term, 6.14% variable rate, P&amp;I, Offset, Redraw&#10;Split 2 - $134,000, 30yr term, 6.29% variable rate, P&amp;I, Offset, Redraw&#10;&#10;The selected option was:&#10;&#10;ANZ&#10;Split 1 - $490,000, 30yr term, 6.18% variable rate, P&amp;I, Offset, Redraw&#10;Split 2 - $134,000, 30yr term, 6.39% variable rate, P&amp;I, Offset, Redraw"></textarea>
+    </div>
+    <div class="field" style="margin-top:14px;">
+      <label>Transaction type</label>
+      <div class="seg">
+        <button class="seg-opt" id="txn_purchase" onclick="setTxnType('purchase')">&#127968; Purchase</button>
+        <button class="seg-opt" id="txn_refinance" onclick="setTxnType('refinance')">&#128260; Refinance</button>
+      </div>
+    </div>
+    <div class="field" style="margin-top:14px;">
+      <label>Property type</label>
+      <div class="seg">
+        <button class="seg-opt" id="prop_owner" onclick="setPropertyType(false)">&#127968; Owner-occupied</button>
+        <button class="seg-opt" id="prop_investment" onclick="setPropertyType(true)">&#128200; Investment</button>
+      </div>
+    </div>
+    <button class="parse-btn" onclick="parseComparison()">Parse comparison &rarr;</button>
+  </div>
+
+  <!-- Step 2 -->
+  <div class="card hidden" id="parsedCard">
+    <div class="card-title"><span class="step-num">2</span>Confirm parsed data</div>
+    <div id="alertArea"></div>
+    <div class="parsed-date" id="parsedDate"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#0a7c5c"></div> Lowest rate</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#185FA5"></div> Competitive (within 0.10%)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#b45309"></div> Rate premium (&gt;0.10%)</div>
+    </div>
+    <div id="optionsList"></div>
+  </div>
+
+  <!-- Step 3: Reasons -->
+  <div class="card hidden" id="reasonsCard">
+    <div class="card-title">
+      <span class="step-num">3</span>
+      Reasons for selecting
+      <span id="reasonsFor" style="font-weight:600;text-transform:none;letter-spacing:0;color:#0a7c5c;font-size:12px;"></span>
+    </div>
+    <p style="font-size:12px;color:#888;margin-bottom:16px;line-height:1.5;">Tick all that apply. Rate-based suggestions are pre-ticked &mdash; adjust as needed before generating.</p>
+
+    <div class="reason-group">
+      <div class="reason-group-label">Rate &amp; Cost</div>
+      <div class="reason-grid">
+        <label class="reason-item" id="ri_lowest_rate"><input type="checkbox" id="r_lowest_rate"/><span class="reason-check"></span><span class="reason-text">Lowest rate of options compared</span></label>
+        <label class="reason-item" id="ri_competitive_rate"><input type="checkbox" id="r_competitive_rate"/><span class="reason-check"></span><span class="reason-text">Competitive rate (within 0.10% of lowest)</span></label>
+        <label class="reason-item" id="ri_no_fees"><input type="checkbox" id="r_no_fees"/><span class="reason-check"></span><span class="reason-text">No ongoing monthly fees</span></label>
+        <label class="reason-item" id="ri_low_fees"><input type="checkbox" id="r_low_fees"/><span class="reason-check"></span><span class="reason-text">Lower fees than alternatives</span></label>
+        <label class="reason-item" id="ri_cashback"><input type="checkbox" id="r_cashback"/><span class="reason-check"></span><span class="reason-text">Cashback offer</span></label>
+      </div>
+    </div>
+    <div class="reason-group">
+      <div class="reason-group-label">Credit &amp; Serviceability</div>
+      <div class="reason-grid">
+        <label class="reason-item" id="ri_higher_borrowing"><input type="checkbox" id="r_higher_borrowing"/><span class="reason-check"></span><span class="reason-text">Higher borrowing capacity / serviceability</span></label>
+        <label class="reason-item" id="ri_income_flex"><input type="checkbox" id="r_income_flex"/><span class="reason-check"></span><span class="reason-text">Flexible income assessment (complex / self-employed)</span></label>
+        <label class="reason-item" id="ri_altdoc"><input type="checkbox" id="r_altdoc"/><span class="reason-check"></span><span class="reason-text">Alt-doc / low-doc lending capability</span></label>
+        <label class="reason-item" id="ri_credit_policy"><input type="checkbox" id="r_credit_policy"/><span class="reason-check"></span><span class="reason-text">More flexible credit policy</span></label>
+        <label class="reason-item" id="ri_valuation"><input type="checkbox" id="r_valuation"/><span class="reason-check"></span><span class="reason-text">Higher property valuation outcome</span></label>
+        <label class="reason-item" id="ri_lmi_waiver"><input type="checkbox" id="r_lmi_waiver"/><span class="reason-check"></span><span class="reason-text">LMI waiver (profession / LVR eligible)</span></label>
+        <label class="reason-item" id="ri_adverse_credit"><input type="checkbox" id="r_adverse_credit"/><span class="reason-check"></span><span class="reason-text">Accepts adverse credit history</span></label>
+      </div>
+    </div>
+    <div class="reason-group">
+      <div class="reason-group-label">Speed &amp; Service</div>
+      <div class="reason-grid">
+        <label class="reason-item" id="ri_fast_sla"><input type="checkbox" id="r_fast_sla"/><span class="reason-check"></span><span class="reason-text">Fast SLA / turnaround time</span></label>
+        <label class="reason-item" id="ri_broker_support"><input type="checkbox" id="r_broker_support"/><span class="reason-check"></span><span class="reason-text">Strong broker support / BDM channel</span></label>
+        <label class="reason-item" id="ri_digital"><input type="checkbox" id="r_digital"/><span class="reason-check"></span><span class="reason-text">Strong digital banking platform</span></label>
+      </div>
+    </div>
+    <div class="reason-group" style="margin-bottom:0;">
+      <div class="reason-group-label">Relationship &amp; Other</div>
+      <div class="reason-grid">
+        <label class="reason-item" id="ri_existing_rel"><input type="checkbox" id="r_existing_rel"/><span class="reason-check"></span><span class="reason-text">Existing client banking relationship</span></label>
+        <label class="reason-item" id="ri_intl_rel"><input type="checkbox" id="r_intl_rel"/><span class="reason-check"></span><span class="reason-text">International banking relationship</span></label>
+        <label class="reason-item" id="ri_client_pref"><input type="checkbox" id="r_client_pref"/><span class="reason-check"></span><span class="reason-text">Client's preferred lender</span></label>
+        <label class="reason-item" id="ri_shared_equity"><input type="checkbox" id="r_shared_equity"/><span class="reason-check"></span><span class="reason-text">Shared equity / low-deposit pathway</span></label>
+        <label class="reason-item" id="ri_package"><input type="checkbox" id="r_package"/><span class="reason-check"></span><span class="reason-text">Package benefits (offset, cards, insurance)</span></label>
+      </div>
+    </div>
+
+    <div class="reason-preview-box">
+      <div class="reason-preview-label">Live preview</div>
+      <div class="reason-preview-text empty" id="reasonPreview">Tick reasons above to see a live preview of the paragraph.</div>
+    </div>
+  </div>
+
+  <!-- Step 4: Extra notes -->
+  <div class="card hidden" id="extraCard">
+    <div class="card-title"><span class="step-num">4</span>Additional notes <span style="font-weight:400;text-transform:none;letter-spacing:0;color:#aaa;">(optional)</span></div>
+    <div class="field">
+      <label>Any specific detail not covered by the checkboxes &mdash; e.g. exact valuation figures, income type, SLA deadline</label>
+      <textarea id="extraNotes" rows="3" placeholder="e.g. ANZ AVM returned $680k vs $610k at Macquarie, keeping the client below 80% LVR and avoiding LMI entirely."></textarea>
+    </div>
+  </div>
+
+  <!-- Generate -->
+  <div class="btn-row hidden" id="genRow">
+    <button class="gen-btn" onclick="generateBID()">Generate BID notes</button>
+    <button class="clear-btn" onclick="clearAll(this)">Clear</button>
+  </div>
+
+  <!-- Output: three separate sections -->
+  <div class="hidden" id="outArea">
+    <div class="out-section">
+      <div class="out-section-header">
+        <div class="out-section-label">Options list<span class="out-section-hint">Editable</span></div>
+        <button class="sect-copy-btn" onclick="copySect('options',this)">Copy</button>
+      </div>
+      <div class="out-text" contenteditable="true" id="outOptions"></div>
+    </div>
+    <div class="out-section">
+      <div class="out-section-header">
+        <div class="out-section-label">Loan structure<span class="out-section-hint">Editable</span></div>
+        <button class="sect-copy-btn" onclick="copySect('structure',this)">Copy</button>
+      </div>
+      <div class="out-text" contenteditable="true" id="outStructure"></div>
+    </div>
+    <div class="out-section">
+      <div class="out-section-header">
+        <div class="out-section-label">Lender selection<span class="out-section-hint">Editable</span></div>
+        <button class="sect-copy-btn" onclick="copySect('selection',this)">Copy</button>
+      </div>
+      <div class="out-text" contenteditable="true" id="outSelection"></div>
+    </div>
+    <div class="out-section hidden" id="outExtraSection">
+      <div class="out-section-header">
+        <div class="out-section-label">Additional notes<span class="out-section-hint">Editable</span></div>
+        <button class="sect-copy-btn" onclick="copySect('extra',this)">Copy</button>
+      </div>
+      <div class="out-text" contenteditable="true" id="outExtra"></div>
+    </div>
+    <button class="copy-all-btn" onclick="copyAll()">Copy all to clipboard</button>
+  </div>
+
+</div>
+<script>
+// ─── Lender aliases ───────────────────────────────────────────────────────────
+var LENDER_ALIASES = {
+  'ANZ':              ['anz'],
+  'Macquarie Bank':   ['macquarie','macq','macquarie bank'],
+  'Commonwealth Bank':['cba','commonwealth bank','commbank','commonwealth'],
+  'Westpac':          ['westpac','wbc'],
+  'St.George Bank':   ['st george','st.george','stgeorge','st. george'],
+  'Bank of Melbourne':['bank of melbourne','bom'],
+  'BankSA':           ['banksa','bank sa'],
+  'ING':              ['ing'],
+  'MyState Bank':     ['mystate','my state','mystate bank'],
+  'HSBC':             ['hsbc','hsbc australia'],
+  'Suncorp Bank':     ['suncorp','suncorp bank'],
+  'AMP Bank':         ['amp','amp bank'],
+  'Brighte':          ['brighte'],
+  'Ownhome':          ['own home','ownhome','own home loans'],
+  'Bankwest':         ['bankwest'],
+  'Firstmac':         ['firstmac','first mac'],
+  'GSB':              ['gsb'],
+  'Liberty Financial':['liberty','liberty financial'],
+  'Pepper Money':     ['pepper','pepper money'],
+  'NAB':              ['nab','national australia bank'],
+};
+
+// ─── Reason variants ──────────────────────────────────────────────────────────
+// type A = starts with lender name
+// type B = starts with Their/They
+// type C = restructured / noun-led (no personal subject)
+// type D = With... / preposition-led
+// The paragraph builder tracks lastType and avoids repeating it.
+var REASON_VARIANTS = {
+  competitive_rate: [
+    { type:'B', text:'Their rate was highly competitive, sitting within 0.10% of the lowest option in the comparison.' },
+    { type:'C', text:'A competitive rate \u2014 within 0.10% of the lowest in the comparison \u2014 formed a key part of the recommendation.' },
+  ],
+  no_fees: [
+    { type:'C', text:'No ongoing monthly fees apply, keeping the long-term cost of the loan as low as possible.' },
+    { type:'B', text:'Their fee structure carries no ongoing monthly charges, reducing the total cost of borrowing over the loan term.' },
+    { type:'D', text:'With no ongoing monthly fees, the overall cost of the loan is meaningfully lower than fee-bearing alternatives.' },
+  ],
+  low_fees: [
+    { type:'B', text:'Their fees are lower than the alternative options considered, reducing the total cost of borrowing.' },
+    { type:'C', text:'Lower fees relative to the alternatives further reduce the overall cost of the loan.' },
+  ],
+  cashback: [
+    { type:'C', text:'A cashback offer provides additional upfront value to the client at settlement.' },
+    { type:'B', text:'Their cashback incentive delivers immediate financial benefit, reducing the effective upfront cost of the loan.' },
+  ],
+  higher_borrowing: [
+    { type:'A', text:'{name} provided a higher borrowing capacity than the other lenders assessed, meeting the client\'s required loan amount.' },
+    { type:'B', text:'Their serviceability assessment returned a higher borrowing capacity than the alternatives, accommodating the client\'s full funding requirement.' },
+    { type:'C', text:'A higher borrowing capacity was available through this lender than any of the alternatives, which was a determining factor in the recommendation.' },
+  ],
+  income_flex: [
+    { type:'B', text:'Their income assessment methodology is more flexible, particularly relevant given the client\'s employment structure.' },
+    { type:'C', text:'More flexible income assessment accommodates the client\'s specific employment circumstances where other lenders applied more restrictive policies.' },
+  ],
+  altdoc: [
+    { type:'B', text:'Their alt-doc and low-doc lending capability accommodates the client\'s documentation circumstances.' },
+    { type:'A', text:'{name} supports alt-doc and low-doc lending, accommodating the client\'s documentation requirements where other lenders could not.' },
+  ],
+  credit_policy: [
+    { type:'B', text:'Their credit policy is more flexible and better suited to the client\'s financial profile than the alternatives.' },
+    { type:'C', text:'A more accommodating credit policy makes this the most appropriate lender for the client\'s circumstances.' },
+  ],
+  valuation: [
+    { type:'A', text:'{name} produced a higher property valuation outcome than the competing lenders, improving the client\'s LVR position.' },
+    { type:'B', text:'Their valuation methodology returned a higher assessed security value, which improved the client\'s LVR and reduced exposure.' },
+    { type:'C', text:'A higher property valuation than any of the alternatives was achieved through this lender, which was a determining factor in the client\'s LVR outcome.' },
+  ],
+  lmi_waiver: [
+    { type:'C', text:'An LMI waiver is available based on the client\'s profession or LVR, representing a significant upfront cost saving.' },
+    { type:'B', text:'Their LMI waiver eligibility \u2014 applicable to the client\'s profession or LVR \u2014 removes a substantial upfront cost.' },
+  ],
+  adverse_credit: [
+    { type:'A', text:'{name} was able to accept the client\'s credit history where the other lenders presented were unable to assist.' },
+    { type:'B', text:'Their credit policy accommodates the client\'s credit history, where the other options presented were unable to do so.' },
+  ],
+  fast_sla: [
+    { type:'C', text:'A faster turnaround and SLA than the other options meets the client\'s timeline requirements.' },
+    { type:'B', text:'Their processing turnaround is faster than the other lenders compared, meeting the client\'s required timeline.' },
+    { type:'D', text:'With a faster SLA than the other options presented, the client\'s timeline requirements could be met.' },
+  ],
+  broker_support: [
+    { type:'C', text:'Strong broker support and BDM channel access supports a smooth and efficient application process.' },
+    { type:'B', text:'Their broker and BDM support channel is well-resourced, supporting an efficient and streamlined application.' },
+  ],
+  digital: [
+    { type:'C', text:'A strong digital banking platform provides the client with convenient, day-to-day account management.' },
+    { type:'B', text:'Their digital banking offering gives the client strong visibility and control over their accounts on an ongoing basis.' },
+  ],
+  existing_rel: [
+    { type:'C', text:'The selection aligns with the client\'s existing banking relationship, minimising disruption and simplifying the transition.' },
+    { type:'B', text:'Their existing relationship with the client reduces the administrative burden of switching and provides continuity of service.' },
+  ],
+  intl_rel: [
+    { type:'C', text:'The selection aligns with the client\'s international banking relationship, providing continuity across their financial arrangements.' },
+    { type:'B', text:'Their international presence aligns with the client\'s global banking relationship, maintaining continuity across their financial arrangements.' },
+  ],
+  client_pref: [
+    { type:'C', text:'The client expressed a preference for this lender, which was taken into account having considered all options presented.' },
+    { type:'A', text:'{name} was the client\'s preferred lender, having been considered alongside all other options presented.' },
+  ],
+  shared_equity: [
+    { type:'C', text:'A shared equity pathway enables the client to enter the market with a lower deposit without incurring LMI.' },
+    { type:'B', text:'Their shared equity product provides a pathway to homeownership with a reduced deposit and no LMI exposure.' },
+  ],
+  package: [
+    { type:'C', text:'Package benefits \u2014 including offset, card and/or insurance features \u2014 are well suited to the client\'s broader financial needs.' },
+    { type:'B', text:'Their package offering provides a range of complementary features that align with the client\'s overall financial position.' },
+  ],
+};
+
+// Logical order for reason paragraph (cost → serviceability → service → relationship)
+var REASON_ORDER = [
+  'competitive_rate',
+  'no_fees','low_fees','cashback',
+  'higher_borrowing','income_flex','altdoc','credit_policy','valuation','lmi_waiver','adverse_credit',
+  'fast_sla','broker_support','digital',
+  'existing_rel','intl_rel','client_pref','shared_equity','package'
+];
+
+// ─── State ─────────────────────────────────────────────────────────────────────
+var parsedOptions  = [];
+var parsedSelected = null;
+var parsedDate     = '';
+var txnType        = 'purchase';
+var isInvestment   = false;
+var consistencyWarnings = [];
+var generatedSections = { options:'', structure:'', selection:'', extra:'' };
+
+// ─── Transaction type / property type ──────────────────────────────────────────
+function setTxnType(type, save) {
+  txnType = type;
+  ['purchase','refinance'].forEach(function(t) {
+    var el = document.getElementById('txn_' + t);
+    if (el) el.classList.toggle('active', t === type);
+  });
+  if (save !== false) { try { localStorage.setItem('bid_txn', type); } catch(e){} }
+}
+function setPropertyType(investment, save) {
+  isInvestment = !!investment;
+  var ownerEl = document.getElementById('prop_owner'), invEl = document.getElementById('prop_investment');
+  if (ownerEl) ownerEl.classList.toggle('active', !isInvestment);
+  if (invEl) invEl.classList.toggle('active', isInvestment);
+  if (save !== false) { try { localStorage.setItem('bid_investment', isInvestment ? '1' : '0'); } catch(e){} }
+}
+
+// ─── Lender normalisation ──────────────────────────────────────────────────────
+function normaliseLenderName(raw) {
+  if (!raw) return raw;
+  var lower = raw.toLowerCase().trim();
+  for (var full in LENDER_ALIASES) {
+    var al = LENDER_ALIASES[full];
+    for (var i = 0; i < al.length; i++) { if (lower === al[i]) return full; }
+  }
+  for (var full in LENDER_ALIASES) {
+    var al = LENDER_ALIASES[full];
+    for (var i = 0; i < al.length; i++) { if (lower.includes(al[i]) || al[i].includes(lower)) return full; }
+  }
+  return raw;
+}
+
+// ─── Feature detection ────────────────────────────────────────────────────────
+function hasFeature(str, name) {
+  if (new RegExp('\\bno[\\s\\-]?' + name, 'i').test(str)) return false;
+  return new RegExp('\\b' + name + '\\b', 'i').test(str);
+}
+
+// ─── Split line detection ─────────────────────────────────────────────────────
+function isSplitLine(raw) {
+  return /^\s*\*?\s*split\s*\d+\s*[\-\u2013\u2014]/i.test(raw);
+}
+function parseSplitLine(raw) {
+  var t = raw.replace(/^\s*\*?\s*/, '');
+  var m = t.match(/^(split\s*\d+)\s*[\-\u2013\u2014]\s*(.+)$/i);
+  return m ? { label: cap(m[1].trim()), detailStr: m[2].trim() } : null;
+}
+
+// ─── Parser helpers ───────────────────────────────────────────────────────────
+function isDetailLine(s) { return /\$[\d,]+/.test(s) && /%/.test(s); }
+function isBoilerplate(s) { return /^(summary of|the customer was|the selected option was|selected option)/i.test(s); }
+function cleanLine(l) { return l.replace(/^[\s*\-\u2022]+/, '').replace(/^\d+\.\s*/, '').trim(); }
+
+function parseSection(lines) {
+  var results = [], i = 0;
+  while (i < lines.length) {
+    var raw = lines[i], cl = cleanLine(raw);
+    if (!cl || isBoilerplate(cl)) { i++; continue; }
+    if (isDetailLine(cl) && !isSplitLine(raw)) { i++; continue; }
+    if (isSplitLine(raw)) { i++; continue; }
+    var lenderName = cl, splits = [], j = i + 1;
+    while (j < lines.length) {
+      var nraw = lines[j], ncl = cleanLine(nraw);
+      if (!ncl) { j++; continue; }
+      if (isSplitLine(nraw)) {
+        var ps = parseSplitLine(nraw);
+        if (ps && isDetailLine(ps.detailStr)) splits.push(ps);
+        j++;
+      } else if (isDetailLine(ncl)) {
+        splits.push({ label: '', detailStr: ncl }); j++; break;
+      } else { break; }
+    }
+    if (splits.length) results.push({ lender: lenderName, splits: splits });
+    i = j;
+  }
+  return results;
+}
+
+// ─── Parse a split detail string ──────────────────────────────────────────────
+function parseSplitDetail(label, detailStr) {
+  var s = { label: label || '', rawDetail: detailStr || '', amount: '', amountNum: null, term: '', rate: null, rateType: '', repayment: '', features: [] };
+  if (!detailStr) return s;
+  var amtM = detailStr.match(/\$([\d,]+)/);
+  if (amtM) { s.amount = '$' + amtM[1].replace(/,+$/, ''); s.amountNum = parseInt(amtM[1].replace(/,/g, ''), 10); }
+  var termM = detailStr.match(/(\d+)\s*yr/i);
+  if (termM) s.term = termM[1] + 'yr term';
+  var rateM = detailStr.match(/([\d.]+)%/);
+  if (rateM) s.rate = parseFloat(rateM[1]);
+  if (/variable/i.test(detailStr)) s.rateType = 'variable rate';
+  else if (/fixed/i.test(detailStr)) s.rateType = 'fixed rate';
+  if (/\bP&I\b/i.test(detailStr)) s.repayment = 'P&I';
+  else if (/\bIO\b|\binterest[\s-]?only\b/i.test(detailStr)) s.repayment = 'IO';
+  ['Offset','Redraw','Construction','Package','Cashback','Guarantor'].forEach(function(f) {
+    if (hasFeature(detailStr, f)) s.features.push(f);
+  });
+  return s;
+}
+
+// ─── Build option object ──────────────────────────────────────────────────────
+function makeOption(lender, splitsData) {
+  var parsed = splitsData.map(function(s) { return parseSplitDetail(s.label, s.detailStr); });
+  var totalAmt = 0, weightedSum = 0, ok = true;
+  parsed.forEach(function(s) {
+    if (s.amountNum !== null && s.rate !== null) { totalAmt += s.amountNum; weightedSum += s.amountNum * s.rate; }
+    else ok = false;
+  });
+  var wr = (ok && totalAmt > 0) ? Math.round(weightedSum / totalAmt * 10000) / 10000 : null;
+  return {
+    lender: normaliseLenderName(lender || ''),
+    splits: parsed,
+    weightedRate: wr,
+    totalAmountNum: totalAmt,
+    totalAmountFmt: totalAmt > 0 ? '$' + totalAmt.toLocaleString('en-AU') : '',
+    isMultiSplit: parsed.length > 1,
+  };
+}
+
+// ─── Format split for output text ────────────────────────────────────────────
+function formatSplitLine(split) {
+  var parts = [split.amount, split.term];
+  if (split.rate !== null) parts.push(split.rate.toFixed(2) + '%');
+  if (split.rateType) parts.push(split.rateType);
+  if (split.repayment) parts.push(split.repayment);
+  split.features.forEach(function(f) { parts.push(f); });
+  return parts.filter(Boolean).join(', ');
+}
+
+// ─── Consistency check — selected splits vs. matching compared option ─────────
+function checkConsistency(sel, opt) {
+  var warnings = [];
+  if (!sel.splits || !opt.splits) return warnings;
+  if (sel.splits.length !== opt.splits.length) {
+    warnings.push('The selected option lists ' + sel.splits.length + ' split(s), but the comparison lists ' + opt.splits.length + ' for ' + opt.lender + '.');
+    return warnings;
+  }
+  sel.splits.forEach(function(s, i) {
+    var o = opt.splits[i];
+    var lbl = s.label || o.label || ('Split ' + (i + 1));
+    if (s.amountNum !== null && o.amountNum !== null && s.amountNum !== o.amountNum) {
+      warnings.push(lbl + ': selected amount ' + (s.amount || '\u2014') + ' doesn\'t match the compared amount ' + (o.amount || '\u2014') + '.');
+    }
+    if (s.rate !== null && o.rate !== null && Math.abs(s.rate - o.rate) > 0.001) {
+      warnings.push(lbl + ': selected rate ' + s.rate.toFixed(2) + '% doesn\'t match the compared rate ' + o.rate.toFixed(2) + '%.');
+    }
+  });
+  return warnings;
+}
+
+// ─── Lender matching ──────────────────────────────────────────────────────────
+function lenderMatch(a, b) {
+  if (!a || !b) return false;
+  var la = a.toLowerCase().trim(), lb = b.toLowerCase().trim();
+  return la === lb || la.includes(lb) || lb.includes(la);
+}
+
+// ─── Parse entry point ────────────────────────────────────────────────────────
+function parseComparison() {
+  var text = document.getElementById('pasteArea').value.trim();
+  if (!text) { showErr('Please paste your comparison text first.'); return; }
+  parsedOptions = []; parsedSelected = null; parsedDate = '';
+  document.getElementById('alertArea').innerHTML = '';
+
+  var dm = text.match(/as of\s+(\d{1,2}\/\d{1,2}\/\d{4})/i);
+  if (dm) parsedDate = dm[1];
+
+  var si = text.search(/the selected option was\s*:/i);
+  var optSec = si > -1 ? text.slice(0, si) : text;
+  var selSec = si > -1 ? text.slice(si) : '';
+
+  parseSection(optSec.split('\n')).forEach(function(p) { parsedOptions.push(makeOption(p.lender, p.splits)); });
+
+  if (selSec) {
+    var sp = parseSection(selSec.split('\n'));
+    if (sp.length) parsedSelected = makeOption(sp[0].lender, sp[0].splits);
+  }
+  consistencyWarnings = [];
+  if (parsedSelected && parsedSelected.lender && parsedOptions.length) {
+    var m = parsedOptions.find(function(o) { return lenderMatch(o.lender, parsedSelected.lender); });
+    if (m) {
+      consistencyWarnings = checkConsistency(parsedSelected, m);
+      if (!consistencyWarnings.length) {
+        // No discrepancies — safe to standardise formatting off the compared entry
+        parsedSelected = JSON.parse(JSON.stringify(m));
+      }
+      // If there ARE discrepancies, keep what was actually typed under "selected option"
+      // and surface the warning instead of silently overwriting it.
+    }
+  }
+  if (!parsedOptions.length) {
+    showErr('Could not parse any options. Expected: lender name on one line, then "Split N \u2013 $amount, Xyr term, X.XX% ..." lines, or a plain detail line.');
+    return;
+  }
+
+  // Save to localStorage
+  try { localStorage.setItem('bid_paste', document.getElementById('pasteArea').value); } catch(e) {}
+  try { localStorage.setItem('bid_txn', txnType); } catch(e) {}
+
+  renderParsed();
+  setDefaultReasons();
+  ['parsedCard','reasonsCard','extraCard','genRow'].forEach(function(id) { document.getElementById(id).classList.remove('hidden'); });
+  document.getElementById('parsedCard').scrollIntoView({ behavior:'smooth' });
+}
+
+// ─── Render Step 2 ────────────────────────────────────────────────────────────
+function renderParsed() {
+  document.getElementById('parsedDate').textContent = parsedDate ? 'Comparison date: ' + parsedDate : '';
+  var rates = parsedOptions.map(function(o){ return o.weightedRate; }).filter(function(r){ return r !== null; });
+  var minRate = rates.length ? Math.min.apply(null, rates) : null;
+  var list = document.getElementById('optionsList');
+  list.innerHTML = '';
+
+  parsedOptions.forEach(function(opt, idx) {
+    var isSel = parsedSelected && lenderMatch(opt.lender, parsedSelected.lender);
+    var row = document.createElement('div');
+
+    if (opt.__editing) {
+      row.className = 'option-row' + (isSel ? ' selected-row' : '');
+      var splitFields = opt.splits.map(function(s, si) {
+        return '<div class="edit-split-grid">' +
+          '<div class="edit-form-row"><label>' + esc(s.label || ('Split ' + (si+1))) + ' amount</label><input class="edit-input" type="text" id="edit_amt_' + idx + '_' + si + '" value="' + esc(s.amountNum !== null ? s.amountNum : '') + '" placeholder="e.g. 490000"/></div>' +
+          '<div class="edit-form-row"><label>Rate %</label><input class="edit-input" type="text" id="edit_rate_' + idx + '_' + si + '" value="' + esc(s.rate !== null ? s.rate : '') + '" placeholder="e.g. 6.18"/></div>' +
+        '</div>';
+      }).join('');
+      row.innerHTML =
+        '<div class="edit-form">' +
+          '<div class="edit-form-row"><label>Lender</label><input class="edit-input" type="text" id="edit_lender_' + idx + '" value="' + esc(opt.lender) + '"/></div>' +
+          splitFields +
+          '<div class="edit-actions">' +
+            '<button class="edit-save-btn" onclick="saveOptionEdit(' + idx + ')">Save</button>' +
+            '<button class="edit-cancel-btn" onclick="cancelOptionEdit(' + idx + ')">Cancel</button>' +
+          '</div>' +
+        '</div>';
+      list.appendChild(row);
+      return;
+    }
+
+    var dr = opt.weightedRate;
+    var diff = (dr !== null && minRate !== null) ? +(dr - minRate).toFixed(4) : null;
+    var rClass = 'rate-unknown', rTag = '';
+    if (diff !== null) {
+      if (diff < 0.001)      { rClass = 'rate-lowest';      rTag = 'Lowest'; }
+      else if (diff <= 0.10) { rClass = 'rate-competitive'; rTag = '+' + Math.round(diff*100) + 'bp'; }
+      else                   { rClass = 'rate-premium';     rTag = '+' + Math.round(diff*100) + 'bp'; }
+    }
+    row.className = 'option-row' + (isSel ? ' selected-row' : '');
+    var splitHTML = '';
+    if (opt.isMultiSplit) {
+      opt.splits.forEach(function(s) {
+        var p = [s.amount, s.term, s.rateType, s.repayment].filter(Boolean);
+        if (s.rate !== null) p.splice(2, 0, s.rate.toFixed(2) + '%');
+        if (s.features.length) p.push(s.features.join(', '));
+        splitHTML += '<div class="option-split-line"><span class="option-split-label">' + esc(s.label) + ':</span> ' + esc(p.join(' \u00b7 ')) + '</div>';
+      });
+    } else {
+      var s = opt.splits[0];
+      var p = [s.amount, s.term, s.rateType, s.repayment].filter(Boolean);
+      if (s.features.length) p.push(s.features.join(', '));
+      splitHTML = '<div class="option-split-line">' + esc(p.join(' \u00b7 ') || '\u2014') + '</div>';
+    }
+    var avgLbl = opt.isMultiSplit ? '<div class="rate-avg-label">wtd avg</div>' : '';
+    row.innerHTML =
+      '<div class="option-info">' +
+        '<div class="option-lender">' + esc(opt.lender) + (isSel ? '<span class="selected-badge">&#10003; Selected</span>' : '') +
+          ' <button class="edit-link-btn" onclick="toggleOptionEdit(' + idx + ')">Edit</button>' +
+        '</div>' +
+        splitHTML +
+      '</div>' +
+      '<div class="option-rate-col">' +
+        '<div class="option-rate ' + rClass + '">' + (dr !== null ? dr.toFixed(2) + '%' : '\u2014') + '</div>' +
+        avgLbl +
+        (rTag ? '<div class="rate-tag">' + esc(rTag) + '</div>' : '') +
+      '</div>';
+    list.appendChild(row);
+  });
+
+  var alerts = [];
+  if (!parsedSelected || !parsedSelected.lender) {
+    alerts.push('<div class="alert-box">&#9888; Could not detect the selected lender automatically. Check output and edit as needed.</div>');
+  }
+  if (consistencyWarnings.length) {
+    alerts.push('<div class="err-box">&#9888; The selected option doesn\'t match the comparison list \u2014 check for a paste error:<br/>' + consistencyWarnings.map(esc).join('<br/>') + '</div>');
+  }
+  document.getElementById('alertArea').innerHTML = alerts.join('');
+  document.getElementById('reasonsFor').textContent = parsedSelected && parsedSelected.lender ? parsedSelected.lender : '';
+}
+
+// ─── Inline option editing (manual lender/rate override) ──────────────────────
+function toggleOptionEdit(idx) {
+  parsedOptions[idx].__editing = true;
+  renderParsed();
+}
+function cancelOptionEdit(idx) {
+  parsedOptions[idx].__editing = false;
+  renderParsed();
+}
+function saveOptionEdit(idx) {
+  var opt = parsedOptions[idx];
+  var newLender = document.getElementById('edit_lender_' + idx).value.trim();
+  if (newLender) opt.lender = normaliseLenderName(newLender);
+
+  var totalAmt = 0, weightedSum = 0, ok = true;
+  opt.splits.forEach(function(s, si) {
+    var amtEl = document.getElementById('edit_amt_' + idx + '_' + si);
+    var rateEl = document.getElementById('edit_rate_' + idx + '_' + si);
+    var amtVal = amtEl ? parseFloat(String(amtEl.value).replace(/[^0-9.]/g, '')) : NaN;
+    var rateVal = rateEl ? parseFloat(rateEl.value) : NaN;
+    if (!isNaN(amtVal)) { s.amountNum = amtVal; s.amount = '$' + Math.round(amtVal).toLocaleString('en-AU'); }
+    if (!isNaN(rateVal)) { s.rate = rateVal; }
+    if (s.amountNum !== null && s.rate !== null) { totalAmt += s.amountNum; weightedSum += s.amountNum * s.rate; }
+    else ok = false;
+  });
+  opt.totalAmountNum = totalAmt;
+  opt.totalAmountFmt = totalAmt > 0 ? '$' + totalAmt.toLocaleString('en-AU') : '';
+  opt.weightedRate = (ok && totalAmt > 0) ? Math.round(weightedSum / totalAmt * 10000) / 10000 : null;
+  opt.__editing = false;
+
+  // If this option is (or becomes) the selected one, sync the correction through
+  // and re-run the consistency check against the freshly edited numbers.
+  if (parsedSelected && lenderMatch(parsedSelected.lender, opt.lender)) {
+    consistencyWarnings = checkConsistency(parsedSelected, opt);
+    if (!consistencyWarnings.length) parsedSelected = JSON.parse(JSON.stringify(opt));
+  }
+
+  renderParsed();
+  setDefaultReasons();
+  updateReasonPreview();
+}
+
+// ─── Pre-tick checkboxes ──────────────────────────────────────────────────────
+function setDefaultReasons() {
+  document.querySelectorAll('#reasonsCard input[type=checkbox]').forEach(function(cb) {
+    cb.checked = false;
+    var ri = document.getElementById('ri_' + cb.id.replace('r_',''));
+    if (ri) ri.classList.remove('auto-ticked');
+  });
+  if (!parsedSelected) return;
+  var rates = parsedOptions.map(function(o){ return o.weightedRate; }).filter(function(r){ return r !== null; });
+  var minRate = rates.length ? Math.min.apply(null, rates) : null;
+  var selRate = parsedSelected.weightedRate;
+  var bp = (selRate !== null && minRate !== null) ? Math.round((selRate - minRate) * 100) : null;
+  var toTick = [];
+  if (bp !== null) {
+    if (bp === 0) toTick.push('lowest_rate');
+    else if (bp <= 10) toTick.push('competitive_rate');
+  }
+  toTick.forEach(function(k) {
+    var cb = document.getElementById('r_' + k), ri = document.getElementById('ri_' + k);
+    if (cb) cb.checked = true;
+    if (ri) ri.classList.add('auto-ticked');
+  });
+  updateReasonPreview();
+}
+
+function showErr(msg) {
+  document.getElementById('parsedCard').classList.remove('hidden');
+  document.getElementById('alertArea').innerHTML = '<div class="err-box">&#9888; ' + esc(msg) + '</div>';
+  document.getElementById('optionsList').innerHTML = '';
+  document.getElementById('parsedDate').textContent = '';
+}
+
+// ─── Loan structure — per-split, transaction-type AND property-type aware ─────
+function splitStructure(split, txn, investment, prefix) {
+  var parts = [];
+  var isRefi = txn === 'refinance';
+  // Repayment sentence
+  if (split.repayment === 'P&I') {
+    if (isRefi && investment) {
+      parts.push(prefix + 'Principal and interest (P&I) repayments were recommended to ensure the client continues to build equity in the investment property, reducing the outstanding balance and total interest cost following the refinance.');
+    } else if (isRefi) {
+      parts.push(prefix + 'Principal and interest (P&I) repayments were recommended to ensure the client continues to reduce their outstanding balance, maintaining the equity-building trajectory and minimising total interest payable over the remaining loan term.');
+    } else if (investment) {
+      parts.push(prefix + 'Principal and interest (P&I) repayments were recommended to build equity in the investment property over time, reducing the outstanding balance and total interest cost.');
+    } else {
+      parts.push(prefix + 'Principal and interest (P&I) repayments were recommended to ensure the client reduces their loan balance from day one, building equity in the property and minimising total interest payable over the life of the loan.');
+    }
+  } else if (split.repayment === 'IO') {
+    if (isRefi && investment) {
+      parts.push(prefix + 'Interest only (IO) repayments were recommended on the investment loan to reduce the minimum monthly commitment following the refinance and maximise cash flow, while preserving the potential tax deductibility of interest expenses \u2014 subject to the client\'s individual tax circumstances and advice from their accountant.');
+    } else if (investment) {
+      parts.push(prefix + 'Interest only (IO) repayments were recommended on the investment loan to minimise the minimum monthly commitment and maximise cash flow, while preserving the potential tax deductibility of interest expenses \u2014 subject to the client\'s individual tax circumstances and advice from their accountant.');
+    } else if (isRefi) {
+      parts.push(prefix + 'Interest only (IO) repayments were recommended to reduce the minimum monthly commitment following the refinance, supporting the client\'s cash flow position during the IO period.');
+    } else {
+      parts.push(prefix + 'Interest only (IO) repayments were recommended to reduce the minimum monthly commitment during the IO period, preserving cash flow flexibility in line with the client\'s purchase objectives and financial circumstances.');
+    }
+  }
+  // Rate type sentence
+  if (split.rateType === 'variable rate') {
+    if (isRefi && investment) {
+      parts.push('A variable rate was recommended on the investment loan to take advantage of the current rate environment and provide ongoing flexibility \u2014 allowing additional repayments without penalty and the ability to benefit from any further reductions in the official cash rate.');
+    } else if (isRefi) {
+      parts.push('A variable rate was recommended to take advantage of the current rate environment and provide ongoing repayment flexibility \u2014 allowing additional repayments without penalty and the ability to benefit from any further reductions in the official cash rate.');
+    } else if (investment) {
+      parts.push('A variable rate was recommended on the investment loan to provide flexibility, allowing additional repayments without penalty and the potential to benefit from any future reductions in the official cash rate.');
+    } else {
+      parts.push('A variable rate was recommended to provide repayment flexibility \u2014 allowing additional repayments without penalty, access to surplus funds, and the ability to benefit from any future reductions in the official cash rate.');
+    }
+  } else if (split.rateType === 'fixed rate') {
+    if (investment) {
+      parts.push('A fixed rate was recommended on the investment loan to provide certainty of repayments over the fixed term, supporting rental income planning and protecting against potential rate increases.');
+    } else {
+      parts.push('A fixed rate was recommended to provide certainty of repayments over the fixed term, protecting the client from potential rate increases and supporting accurate financial planning.');
+    }
+  }
+  // Offset
+  if (split.features.indexOf('Offset') !== -1) {
+    if (investment) {
+      parts.push('An offset account was recommended to reduce daily interest charged on the investment loan \u2014 funds held in the offset directly reduce the effective balance for interest calculation purposes, noting that the tax treatment of offset accounts on investment properties should be confirmed with the client\'s accountant.');
+    } else {
+      parts.push('An offset account was recommended to reduce daily interest charged on the loan \u2014 funds held in the offset directly reduce the effective loan balance used for interest calculation, lowering total interest payable without restricting access to those funds.');
+    }
+  }
+  // Redraw
+  if (split.features.indexOf('Redraw') !== -1) {
+    parts.push('A redraw facility is available on this product, allowing the client to access any additional repayments made ahead of schedule, providing liquidity while continuing to reduce the outstanding balance and generate interest savings.');
+  }
+  return parts.join(' ');
+}
+
+function buildStructureSection(sel, txn, investment) {
+  if (!sel.splits || !sel.splits.length) return '[Loan structure details not detected \u2014 please add manually.]';
+  if (!sel.isMultiSplit) {
+    return splitStructure(sel.splits[0], txn, investment, '') || '[Loan structure details not detected \u2014 please add manually.]';
+  }
+  // Multi-split: check if all structurally identical
+  function sig(s) { return [s.repayment, s.rateType, s.features.slice().sort().join('|')].join('~'); }
+  var allSame = sel.splits.every(function(s) { return sig(s) === sig(sel.splits[0]); });
+  if (allSame) {
+    return splitStructure(sel.splits[0], txn, investment, '') || '[Loan structure details not detected \u2014 please add manually.]';
+  }
+  var blocks = [];
+  sel.splits.forEach(function(split) {
+    var prefix = (split.label ? split.label : '') + (split.amount ? ' (' + split.amount + ')' : '') + ': ';
+    var text = splitStructure(split, txn, investment, prefix);
+    if (text) blocks.push(text);
+  });
+  return blocks.join('\n\n') || '[Loan structure details not detected \u2014 please add manually.]';
+}
+
+// ─── Rate intro text — uses individual split rates, never weighted ─────────────
+function buildRateIntro(sel, selName, rateDiffBp, cheapest, lowestTicked) {
+  // Build rate description listing each split individually
+  function splitRateDesc(opt) {
+    if (!opt.isMultiSplit) {
+      var s = opt.splits[0];
+      return s.rate !== null ? s.rate.toFixed(2) + '% p.a.' + (s.rateType ? ' (' + s.rateType + ')' : '') : null;
+    }
+    var parts = opt.splits.map(function(s, i) {
+      var lbl = s.label || ('Split ' + (i + 1));
+      var r   = s.rate !== null ? s.rate.toFixed(2) + '%' : '\u2014';
+      var rt  = s.rateType ? ' ' + s.rateType : '';
+      return lbl + ' at ' + r + rt;
+    });
+    if (parts.length === 2) return parts[0] + ' and ' + parts[1];
+    return parts.slice(0, -1).join(', ') + ', and ' + parts[parts.length - 1];
+  }
+
+  var selRateDesc = splitRateDesc(sel);
+  var cheapestName = cheapest ? cheapest.lender : null;
+
+  // Cheapest comparison: use their split rates too
+  var cheapestDesc = '';
+  if (cheapest) {
+    cheapestDesc = cheapest.isMultiSplit
+      ? cheapest.lender + ' offered lower rates across equivalent splits'
+      : cheapest.lender + (cheapest.weightedRate !== null ? ' at ' + cheapest.weightedRate.toFixed(2) + '% p.a.' : '');
+  }
+
+  if (rateDiffBp !== null) {
+    if (rateDiffBp === 0 && lowestTicked) {
+      return sel.isMultiSplit
+        ? selName + '\'s split rates \u2014 ' + selRateDesc + ' \u2014 were the most competitive of the options presented.'
+        : selName + '\'s rate of ' + selRateDesc + ' was the most competitive of the options presented.';
+    } else if (rateDiffBp === 0 && !lowestTicked) {
+      return sel.isMultiSplit
+        ? selName + '\'s split rates of ' + selRateDesc + ' were presented alongside the other options compared.'
+        : selName + '\'s rate of ' + selRateDesc + ' was presented alongside the other options compared.';
+    } else if (rateDiffBp <= 10) {
+      return sel.isMultiSplit
+        ? selName + '\'s split rates of ' + selRateDesc + ' were competitive relative to the other options presented' + (cheapestName ? ', with ' + cheapestDesc : '') + '.'
+        : selName + '\'s rate of ' + selRateDesc + ' was competitive, sitting ' + rateDiffBp + 'bp above the lowest rate in the comparison' + (cheapestDesc ? ' (' + cheapestDesc + ')' : '') + '.';
+    } else {
+      // Premium
+      return sel.isMultiSplit
+        ? 'While ' + selName + '\'s split rates of ' + selRateDesc + ' were not the lowest of the options compared' + (cheapestName ? ' \u2014 ' + cheapestDesc : '') + ', ' + selName + ' was recommended for the following reasons.'
+        : 'While ' + selName + '\'s rate of ' + selRateDesc + ' was not the lowest of the options compared' + (cheapestDesc ? ' \u2014 ' + cheapestDesc : '') + ', ' + selName + ' was recommended for the following reasons.';
+    }
+  }
+  return selName + ' was recommended as the most suitable option for this client.';
+}
+
+// ─── Reason paragraph — varied pronoun, logical order ─────────────────────────
+function pickVariant(variants, lastType) {
+  // Type preference: C first, then D, then B, then A — and avoid repeating lastType
+  var priority = ['C','D','B','A'];
+  var pool = variants.filter(function(v){ return v.type !== lastType; });
+  if (!pool.length) pool = variants;
+  for (var i = 0; i < priority.length; i++) {
+    var t = priority[i];
+    var match = null;
+    for (var j = 0; j < pool.length; j++) { if (pool[j].type === t) { match = pool[j]; break; } }
+    if (match) return match;
+  }
+  return pool[0];
+}
+
+function buildReasonParagraph(ticked, selName, rateDiffBp) {
+  // Filter and sort into logical order
+  var keys = ticked.filter(function(k) {
+    if (k === 'lowest_rate') return false; // always in intro
+    if (k === 'competitive_rate' && rateDiffBp !== null && rateDiffBp > 0 && rateDiffBp <= 10) return false;
+    return true;
+  });
+  // Re-order
+  var ordered = [];
+  REASON_ORDER.forEach(function(k) { if (keys.indexOf(k) !== -1) ordered.push(k); });
+  keys.forEach(function(k) { if (ordered.indexOf(k) === -1) ordered.push(k); }); // fallback for unknown
+
+  if (!ordered.length) return '';
+
+  // Start with lastType = 'A' since rate intro typically ends referencing the lender
+  var lastType = 'A';
+  var sentences = [];
+  ordered.forEach(function(k) {
+    var variants = REASON_VARIANTS[k];
+    if (!variants || !variants.length) return;
+    var chosen = pickVariant(variants, lastType);
+    sentences.push(chosen.text.replace(/\{name\}/g, selName));
+    lastType = chosen.type;
+  });
+  return sentences.join(' ');
+}
+
+// ─── Live reason preview (Step 3) ──────────────────────────────────────────────
+function computeRateInfo() {
+  var sel = parsedSelected || {};
+  var rates = parsedOptions.map(function(o){ return o.weightedRate; }).filter(function(r){ return r !== null; });
+  var minRate = rates.length ? Math.min.apply(null, rates) : null;
+  var selRate = sel.weightedRate;
+  var rateDiffBp = (selRate !== null && minRate !== null) ? Math.round((selRate - minRate) * 100) : null;
+  return { selName: sel.lender || '[Selected lender]', rateDiffBp: rateDiffBp };
+}
+
+function updateReasonPreview() {
+  var box = document.getElementById('reasonPreview');
+  if (!box) return;
+  var ticked = [];
+  document.querySelectorAll('#reasonsCard input[type=checkbox]:checked').forEach(function(cb) { ticked.push(cb.id.replace('r_','')); });
+  var info = computeRateInfo();
+  var para = buildReasonParagraph(ticked, info.selName, info.rateDiffBp);
+  if (para) {
+    box.textContent = para;
+    box.classList.remove('empty');
+  } else {
+    box.textContent = 'Tick reasons above to see a live preview of the paragraph.';
+    box.classList.add('empty');
+  }
+}
+
+// ─── Generate ─────────────────────────────────────────────────────────────────
+function generateBID() {
+  if (!parsedOptions.length) { alert('Please parse a valid comparison first.'); return; }
+  var sel     = parsedSelected || {};
+  var n       = parsedOptions.length;
+  var extra   = document.getElementById('extraNotes').value.trim();
+  var selName = sel.lender || '[Selected lender]';
+
+  var ticked = [];
+  document.querySelectorAll('#reasonsCard input[type=checkbox]:checked').forEach(function(cb) { ticked.push(cb.id.replace('r_','')); });
+
+  var lowestTicked = ticked.indexOf('lowest_rate') !== -1;
+  var rates        = parsedOptions.map(function(o){ return o.weightedRate; }).filter(function(r){ return r !== null; });
+  var minRate      = rates.length ? Math.min.apply(null, rates) : null;
+  var selRate      = sel.weightedRate;
+  var rateDiffBp   = (selRate !== null && minRate !== null) ? Math.round((selRate - minRate) * 100) : null;
+  var cheapest     = parsedOptions.find(function(o){ return o.weightedRate !== null && Math.abs(o.weightedRate - minRate) < 0.0001 && !lenderMatch(o.lender, selName); });
+
+  // ── Header (for copy all) ──
+  var header = 'Summary of compared and selected products' + (parsedDate ? ' as of ' + parsedDate : '');
+
+  // ── Options list ──
+  var nWords = ['one','two','three','four','five','six','seven','eight','nine','ten'];
+  var nWord = (n <= 10) ? nWords[n-1] : String(n);
+  var nSent = cap(nWord) + ' lender' + (n !== 1 ? 's were' : ' was') + ' compared.';
+
+  var optLines = ['The customer was presented with the following options:', ''];
+  parsedOptions.forEach(function(opt, idx) {
+    var isSel = lenderMatch(opt.lender, selName);
+    optLines.push((idx + 1) + '. ' + opt.lender + (isSel ? ' [SELECTED]' : ''));
+    if (opt.isMultiSplit) {
+      opt.splits.forEach(function(s) { optLines.push('   ' + s.label + ' \u2013 ' + formatSplitLine(s)); });
+    } else {
+      optLines.push('   ' + formatSplitLine(opt.splits[0]));
+    }
+  });
+  var optionsText = optLines.join('\n');
+
+  // ── Structure ──
+  var structureText = sel.splits ? buildStructureSection(sel, txnType, isInvestment) : '[No selected lender detected.]';
+
+  // ── Rate intro (individual split rates, never weighted) ──
+  var rateIntro = buildRateIntro(sel, selName, rateDiffBp, cheapest, lowestTicked);
+
+  // ── Reason paragraph ──
+  var reasonPara = buildReasonParagraph(ticked, selName, rateDiffBp);
+
+  var selectionPara = nSent + ' ' + rateIntro + (reasonPara ? ' ' + reasonPara : '');
+
+  // ── Store sections ──
+  generatedSections.options   = optionsText;
+  generatedSections.structure = structureText;
+  generatedSections.selection = selectionPara;
+  generatedSections.extra     = extra;
+
+  // ── Render ──
+  document.getElementById('outOptions').textContent   = optionsText;
+  document.getElementById('outStructure').textContent = structureText;
+  document.getElementById('outSelection').textContent = selectionPara;
+
+  var extraSect = document.getElementById('outExtraSection');
+  if (extra) {
+    document.getElementById('outExtra').textContent = extra;
+    extraSect.classList.remove('hidden');
+  } else {
+    extraSect.classList.add('hidden');
+  }
+
+  document.getElementById('outArea').classList.remove('hidden');
+  document.getElementById('outArea').scrollIntoView({ behavior:'smooth' });
+}
+
+// ─── Copy helpers ─────────────────────────────────────────────────────────────
+// Output boxes are contenteditable, so copy reads live DOM text (post any manual tweaks),
+// falling back to the originally generated text if the element isn't found.
+var OUT_EL_IDS = { options:'outOptions', structure:'outStructure', selection:'outSelection', extra:'outExtra' };
+function liveSectionText(key) {
+  var el = document.getElementById(OUT_EL_IDS[key]);
+  return el ? el.innerText.trim() : (generatedSections[key] || '');
+}
+
+function copySect(key, btn) {
+  copyText(liveSectionText(key), btn, btn.textContent);
+}
+
+function copyAll() {
+  var parts = [
+    'Summary of compared and selected products' + (parsedDate ? ' as of ' + parsedDate : ''),
+    '',
+    liveSectionText('options'),
+    '',
+    'LOAN STRUCTURE',
+    '',
+    liveSectionText('structure'),
+    '',
+    'LENDER SELECTION \u2014 ' + (parsedSelected ? parsedSelected.lender.toUpperCase() : ''),
+    '',
+    liveSectionText('selection'),
+  ];
+  var extraTxt = document.getElementById('outExtraSection').classList.contains('hidden') ? '' : liveSectionText('extra');
+  if (extraTxt) {
+    parts.push(''); parts.push('ADDITIONAL NOTES'); parts.push(''); parts.push(extraTxt);
+  }
+  var btn = document.querySelector('.copy-all-btn');
+  copyText(parts.join('\n'), btn, btn.textContent);
+}
+
+function copyText(text, btn, original) {
+  function mark(l) { btn.textContent = l; setTimeout(function(){ btn.textContent = original; }, 1800); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ mark('Copied!'); }).catch(function(){ fbCopy(text, mark); });
+  } else { fbCopy(text, mark); }
+}
+function fbCopy(text, cb) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0;';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); cb('Copied!'); } catch(e) { cb('Copy failed'); }
+  document.body.removeChild(ta);
+}
+
+// ─── Clear ────────────────────────────────────────────────────────────────────
+function clearAll(btn) {
+  if (!btn) btn = document.querySelector('.clear-btn') || document.querySelector('.clear-header-btn');
+  if (btn.dataset.confirming === 'true') {
+    btn.dataset.confirming = 'false'; btn.textContent = btn.dataset.origLabel || 'Clear'; btn.style.color = ''; btn.style.borderColor = '';
+    doClear();
+  } else {
+    btn.dataset.origLabel = btn.textContent;
+    btn.dataset.confirming = 'true'; btn.textContent = 'Confirm clear?'; btn.style.color = '#c0392b'; btn.style.borderColor = '#c0392b';
+    setTimeout(function(){ if (btn.dataset.confirming === 'true') { btn.dataset.confirming='false'; btn.textContent=btn.dataset.origLabel || 'Clear'; btn.style.color=''; btn.style.borderColor=''; } }, 2500);
+  }
+}
+function doClear() {
+  document.getElementById('pasteArea').value = '';
+  document.getElementById('extraNotes').value = '';
+  ['outOptions','outStructure','outSelection','outExtra'].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent=''; });
+  document.getElementById('alertArea').innerHTML = '';
+  document.getElementById('optionsList').innerHTML = '';
+  document.getElementById('parsedDate').textContent = '';
+  document.getElementById('reasonsFor').textContent = '';
+  document.querySelectorAll('#reasonsCard input[type=checkbox]').forEach(function(cb){ cb.checked=false; var ri=document.getElementById('ri_'+cb.id.replace('r_','')); if(ri) ri.classList.remove('auto-ticked'); });
+  ['parsedCard','reasonsCard','extraCard','genRow','outArea','outExtraSection'].forEach(function(id){ document.getElementById(id).classList.add('hidden'); });
+  generatedSections = { options:'', structure:'', selection:'', extra:'' };
+  parsedOptions=[]; parsedSelected=null; parsedDate=''; consistencyWarnings=[];
+  updateReasonPreview();
+  setTxnType('purchase', true);
+  setPropertyType(false, true);
+  try { localStorage.removeItem('bid_paste'); localStorage.removeItem('bid_txn'); localStorage.removeItem('bid_investment'); } catch(e){}
+}
+
+// ─── Utilities ────────────────────────────────────────────────────────────────
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ─── Init: restore from localStorage, wire up live reason preview ────────────
+(function() {
+  try {
+    var p = localStorage.getItem('bid_paste');
+    if (p) document.getElementById('pasteArea').value = p;
+    var t = localStorage.getItem('bid_txn');
+    setTxnType(t === 'refinance' ? 'refinance' : 'purchase', false);
+    var inv = localStorage.getItem('bid_investment');
+    setPropertyType(inv === '1', false);
+  } catch(e) { setTxnType('purchase', false); setPropertyType(false, false); }
+
+  document.querySelectorAll('#reasonsCard input[type=checkbox]').forEach(function(cb) {
+    cb.addEventListener('change', updateReasonPreview);
+  });
+})();
+</script>
+</body>
+</html>

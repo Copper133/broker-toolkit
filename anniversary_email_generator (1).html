@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AHL Anniversary Email Generator</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f5f7; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+.page { max-width: 720px; margin: 0 auto; }
+.header { margin-bottom: 1.5rem; }
+.header h1 { font-size: 20px; font-weight: 600; }
+.header p { font-size: 13px; color: #666; margin-top: 3px; }
+.card { background: #fff; border: 1px solid #e2e4e8; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+.card-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 1rem; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; color: #555; font-weight: 500; }
+input, select { font-size: 14px; padding: 8px 10px; border: 1px solid #d0d3d9; border-radius: 6px; background: #fff; color: #1a1a1a; width: 100%; outline: none; transition: border-color 0.15s; }
+input:focus, select:focus { border-color: #3b7dd8; box-shadow: 0 0 0 3px rgba(59,125,216,0.1); }
+select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+select.sel-green { background-color:#085041;color:#9FE1CB;border-color:#085041; }
+select.sel-amber { background-color:#633806;color:#FAC775;border-color:#633806; }
+select.sel-blue  { background-color:#0C447C;color:#B5D4F4;border-color:#0C447C; }
+select.sel-purple{ background-color:#3C3489;color:#CECBF6;border-color:#3C3489; }
+select.sel-state { background-color:#1a1a1a;color:#fff;border-color:#1a1a1a; }
+select.sel-green option,select.sel-amber option,select.sel-blue option,select.sel-purple option,select.sel-state option { background:#fff;color:#1a1a1a; }
+.prop-card { border:1px solid #e2e4e8; border-radius:8px; padding:1rem; margin-bottom:0.75rem; background:#f9fafb; }
+.prop-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.prop-title { font-size:13px; font-weight:600; }
+.rm-btn { font-size:12px;color:#888;background:none;border:1px solid #d0d3d9;border-radius:5px;padding:3px 9px;cursor:pointer; }
+.rm-btn:hover { color:#c0392b;border-color:#c0392b; }
+.dup-btn { font-size:12px;color:#888;background:none;border:1px solid #d0d3d9;border-radius:5px;padding:3px 9px;cursor:pointer; }
+.dup-btn:hover { color:#0a7c5c;border-color:#0a7c5c; }
+.add-btn { width:100%;padding:9px;background:#fff;border:1px dashed #bbb;border-radius:8px;font-size:13px;color:#888;cursor:pointer;margin-top:4px; }
+.add-btn:hover { background:#f0f1f3;color:#333; }
+.stats { display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px; }
+.stat { background:#fff;border:1px solid #e2e4e8;border-radius:6px;padding:8px 10px; }
+.stat-lbl { font-size:11px;color:#888;margin-bottom:2px; }
+.stat-val { font-size:14px;font-weight:600; }
+.grow { color:#0a7c5c; }
+.btn-row { display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:1rem; }
+.gen-btn { padding:12px;background:#1a1a1a;border:none;border-radius:8px;font-size:15px;font-weight:600;color:#fff;cursor:pointer; }
+.gen-btn:hover { background:#333; }
+.clear-btn { padding:12px 18px;background:#fff;border:1px solid #d0d3d9;border-radius:8px;font-size:14px;font-weight:500;color:#888;cursor:pointer;white-space:nowrap; }
+.clear-btn:hover { color:#c0392b;border-color:#c0392b; }
+.out { display:none; }
+.out.show { display:block; }
+.summary-card { background:#fff;border:1px solid #e2e4e8;border-radius:10px;padding:1.25rem;margin-bottom:1rem; }
+.subj-box { background:#fff;border:1px solid #e2e4e8;border-radius:10px;padding:1.25rem;margin-bottom:1rem; }
+.subj-title { font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:0.75rem; }
+.subj-option { background:#f9fafb;border:1px solid #e2e4e8;border-radius:7px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.subj-option:last-child { margin-bottom:0; }
+.subj-text { font-size:14px;color:#1a1a1a;flex:1; }
+.subj-copy { font-size:12px;color:#888;background:#fff;border:1px solid #d0d3d9;border-radius:5px;padding:4px 10px;cursor:pointer;white-space:nowrap; }
+.subj-copy:hover { color:#0a7c5c;border-color:#0a7c5c; }
+.email-box { background:#fff;border:1px solid #e2e4e8;border-radius:10px;padding:2rem;font-size:14px;line-height:1.85;color:#1a1a1a;font-family:Georgia,'Times New Roman',serif;max-width:600px; }
+.email-box table { width:100% !important; }
+.email-box td { word-break:break-word; }
+.copy-btn { margin-top:10px;width:100%;padding:11px;background:#fff;border:1px solid #d0d3d9;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;color:#1a1a1a; }
+.copy-btn:hover { background:#f4f5f7; }
+.rba-warn { display:none;background:#fffbeb;border:1px solid #d97706;color:#92400e;border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.5;margin-bottom:1rem; }
+.rba-ok { font-size:11px;color:#888;margin-bottom:1rem;text-align:right; }
+@media(max-width:520px){.grid2,.grid3{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.btn-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header" style="display:flex;align-items:flex-start;gap:14px;margin-bottom:1.5rem;">
+    <a href="index.html" style="font-size:13px;color:#888;text-decoration:none;background:#fff;border:1px solid #e2e4e8;border-radius:6px;padding:6px 12px;white-space:nowrap;flex-shrink:0;">&#8592; Dashboard</a>
+    <div><h1 style="font-size:20px;font-weight:600;">Anniversary Email Generator <span style="font-size:12px;font-weight:400;color:#0a7c5c;background:#e6f5f0;padding:2px 7px;border-radius:4px;vertical-align:middle;">v1</span></h1><p style="font-size:13px;color:#666;margin-top:2px;">Aussie Home Loans &#8212; Annual client check-in</p></div>
+  </div>
+
+  <!-- RBA data freshness warning + status (kept outside the email box so it never gets copied) -->
+  <div id="rbaWarn" class="rba-warn"></div>
+  <div id="rbaStatus" class="rba-ok"></div>
+
+  <div class="card">
+    <div class="card-title">Broker details</div>
+    <div class="grid2" style="margin-bottom:12px;">
+      <div class="field"><label>Your name</label><input id="brokerName" value="Joshua Coppolelli" /></div>
+      <div class="field"><label>Phone number(s)</label><input id="brokerPhone" value="0426 275 799 / 02 7256 9675" /></div>
+      <div class="field" style="grid-column:1/-1;"><label>Booking link</label><input id="bookingLink" value="https://www.aussie.com.au/mobile-app/connect-with-me/?brokerid=c56979bb-d130-8920-afe2-1a279a847012" /></div>
+    </div>
+    <div class="field"><label>Did you reach the client?</label>
+      <select id="callSelect" onchange="styleSelect(this,'call')">
+        <option value="">— Select —</option>
+        <option value="voicemail">Went to voicemail</option>
+        <option value="reached">Spoke with client</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Client details</div>
+    <div class="grid2">
+      <div class="field"><label>Client first name</label><input id="clientName" placeholder="e.g. Dann" /></div>
+      <div class="field"><label>Settlement month &amp; year</label><input id="settlementDate" /></div>
+      <div class="field"><label>Client state of residence</label>
+        <select id="clientState" onchange="styleSelect(this,'state')">
+          <option value="">— Select state —</option>
+          <option value="NSW">New South Wales (NSW)</option>
+          <option value="VIC">Victoria (VIC)</option>
+          <option value="QLD">Queensland (QLD)</option>
+          <option value="WA">Western Australia (WA)</option>
+          <option value="SA">South Australia (SA)</option>
+          <option value="TAS">Tasmania (TAS)</option>
+          <option value="ACT">Australian Capital Territory (ACT)</option>
+          <option value="NT">Northern Territory (NT)</option>
+        </select>
+      </div>
+      <div class="field"><label>Intended purchase state (for investment)</label>
+        <select id="purchaseState" onchange="styleSelect(this,'state')">
+          <option value="unknown">Not sure yet</option>
+          <option value="NSW">New South Wales (NSW)</option>
+          <option value="VIC">Victoria (VIC)</option>
+          <option value="QLD">Queensland (QLD)</option>
+          <option value="WA">Western Australia (WA)</option>
+          <option value="SA">South Australia (SA)</option>
+          <option value="TAS">Tasmania (TAS)</option>
+          <option value="ACT">Australian Capital Territory (ACT)</option>
+          <option value="NT">Northern Territory (NT)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Properties</div>
+    <div id="propList"></div>
+    <button class="add-btn" onclick="addProp()">+ Add additional property</button>
+  </div>
+
+  <div class="btn-row">
+    <button class="gen-btn" onclick="generate()">Generate email</button>
+    <button class="clear-btn" onclick="clearAll()">Clear fields</button>
+  </div>
+
+  <div class="out" id="outArea">
+    <div class="summary-card">
+      <div class="card-title">Summary</div>
+      <div class="stats" id="summaryStats" style="grid-template-columns:repeat(auto-fit,minmax(0,1fr));"></div>
+      <div style="margin-top:8px;font-size:12px;color:#888;">Total usable equity across all properties: <strong id="liveEquityStat">—</strong></div>
+    </div>
+    <div class="subj-box"><div class="subj-title">Suggested subject lines — click to copy</div><div id="subjLines"></div></div>
+    <div class="email-box" id="emailOut"></div>
+    <button class="copy-btn" onclick="copyEmail()">Copy email to clipboard</button>
+  </div>
+</div>
+<script>
+// ── RBA history ───────────────────────────────────────────────────────────────
+// HOW TO UPDATE after each RBA decision that changes the cash rate:
+//  1. Add a new line at the bottom of this list (date, new rate, change in bp).
+//  2. Set RBA_LAST_VERIFIED below to today's date.
+// Source to check: https://www.aussie.com.au/insights/articles/interest-rate-tracker/
+var RBA_HISTORY = [
+  {date:'2020-11-03',rate:0.10,change:-15},
+  {date:'2022-05-03',rate:0.35,change:25},
+  {date:'2022-06-07',rate:0.85,change:50},
+  {date:'2022-07-05',rate:1.35,change:50},
+  {date:'2022-08-02',rate:1.85,change:50},
+  {date:'2022-09-06',rate:2.35,change:50},
+  {date:'2022-10-04',rate:2.60,change:25},
+  {date:'2022-11-01',rate:2.85,change:25},
+  {date:'2022-12-06',rate:3.10,change:25},
+  {date:'2023-02-07',rate:3.35,change:25},
+  {date:'2023-03-07',rate:3.60,change:25},
+  {date:'2023-05-02',rate:3.85,change:25},
+  {date:'2023-06-06',rate:4.10,change:25},
+  {date:'2023-11-07',rate:4.35,change:25},
+  {date:'2025-02-18',rate:4.10,change:-25},
+  {date:'2025-05-20',rate:3.85,change:-25},
+  {date:'2025-08-12',rate:3.60,change:-25},
+  {date:'2026-02-03',rate:3.85,change:25},
+  {date:'2026-03-17',rate:4.10,change:25},
+  {date:'2026-05-05',rate:4.35,change:25},
+  {date:'2026-09-29',rate:4.60,change:25}
+];
+
+// Date the table above was last checked against the Aussie rate tracker (YYYY-MM-DD).
+var RBA_LAST_VERIFIED = '2026-10-14';
+
+// Every scheduled RBA decision date (holds included) — used only for the
+// "data may be out of date" warning. Add the next year's schedule when published
+// (https://www.rba.gov.au/schedules-events/calendar.html).
+var RBA_MEETINGS = ['2026-02-03','2026-03-17','2026-05-05','2026-06-16','2026-08-11','2026-09-29','2026-11-03','2026-12-08'];
+
+var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var MONTH_MAP={};
+for(var mi=0;mi<MONTHS.length;mi++) MONTH_MAP[MONTHS[mi].toLowerCase()]=mi;
+
+var props=[],counter=0;
+
+// Local (Sydney) YYYY-MM-DD. Avoids toISOString(), which converts to UTC and
+// shifts dates back a day for users east of Greenwich.
+function localISO(d){
+  return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+}
+
+function showRbaWarn(){
+  var today=localISO(new Date()),msgs=[];
+  var missed=RBA_MEETINGS.filter(function(d){return d>=RBA_LAST_VERIFIED&&d<=today;});
+  if(missed.length){
+    msgs.push('An RBA decision on '+missed.join(', ')+' may not be reflected yet (rates last checked '+RBA_LAST_VERIFIED+'). Check the <a href="https://www.aussie.com.au/insights/articles/interest-rate-tracker/" target="_blank" rel="noopener">Aussie rate tracker</a> before sending. If the rate changed, add it to RBA_HISTORY and update RBA_LAST_VERIFIED in this file.');
+  }
+  if(!RBA_MEETINGS.some(function(d){return d>today;})){
+    msgs.push('No upcoming RBA meeting dates are listed. Add the next schedule to RBA_MEETINGS.');
+  }
+  var el=document.getElementById('rbaWarn');
+  if(msgs.length){el.style.display='block';el.innerHTML='\u26A0\uFE0F '+msgs.join('<br/>\u26A0\uFE0F ');}
+  else{el.style.display='none';el.innerHTML='';}
+  var last=RBA_HISTORY[RBA_HISTORY.length-1];
+  var st=document.getElementById('rbaStatus');
+  if(st&&last)st.textContent='RBA cash rate '+last.rate.toFixed(2)+'% (last change '+last.date+') \u00B7 table last checked '+RBA_LAST_VERIFIED;
+}
+
+function defaultSettlement(){
+  var d=new Date(),ly=new Date(d.getFullYear()-1,d.getMonth(),1);
+  return MONTHS[ly.getMonth()]+' '+ly.getFullYear();
+}
+
+window.onload=function(){
+  document.getElementById('settlementDate').value=defaultSettlement();
+  addProp(true);
+  showRbaWarn();
+};
+
+function clearAll(){
+  if(!confirm('Clear all client fields and reset properties?')) return;
+  var cs=document.getElementById('callSelect'); cs.value=''; cs.className='';
+  document.getElementById('clientName').value='';
+  document.getElementById('settlementDate').value=defaultSettlement();
+  var cst=document.getElementById('clientState'); if(cst){cst.value='';cst.className='';}
+  var pst=document.getElementById('purchaseState'); if(pst){pst.value='unknown';pst.className='';}
+  props=[];counter=0;
+  document.getElementById('propList').innerHTML='';
+  addProp(true);
+  document.getElementById('outArea').className='out';
+  document.getElementById('emailOut').innerHTML='';
+  document.getElementById('summaryStats').innerHTML='';
+  document.getElementById('subjLines').innerHTML='';
+}
+
+function styleSelect(el,kind){
+  el.className='';
+  var v=el.value;
+  if(kind==='call'){if(v==='reached')el.className='sel-green';if(v==='voicemail')el.className='sel-amber';}
+  if(kind==='type'){if(v==='oo')el.className='sel-blue';if(v==='ip')el.className='sel-purple';}
+  if(kind==='state'){if(v&&v!=='unknown')el.className='sel-state';}
+}
+
+function getVal(id){var el=document.getElementById(id);return el?el.value:'';}
+
+function addProp(isFirst){
+  props.push({id:++counter,defaultType:isFirst?'oo':'ip'});
+  rebuildProps();
+}
+
+function removeProp(id){
+  props=props.filter(function(p){return p.id!==id;});
+  rebuildProps();
+}
+
+function duplicateProp(id){
+  var st=getVal('type_'+id),sl=getVal('loan_'+id),sp=getVal('prev_'+id),sn=getVal('new_'+id),sr=getVal('rate_'+id);
+  var nid=++counter;
+  props.push({id:nid,defaultType:st||'ip'});
+  rebuildProps();
+  if(sl)document.getElementById('loan_'+nid).value=sl;
+  if(sp)document.getElementById('prev_'+nid).value=sp;
+  if(sn)document.getElementById('new_'+nid).value=sn;
+  if(sr)document.getElementById('rate_'+nid).value=sr;
+  var tel=document.getElementById('type_'+nid);
+  if(tel&&st){tel.value=st;styleSelect(tel,'type');}
+  recalc(nid);
+}
+
+function rebuildProps(){
+  var saved={};
+  for(var i=0;i<props.length;i++){
+    var pid=props[i].id;
+    saved[pid]={type:getVal('type_'+pid),loan:getVal('loan_'+pid),prev:getVal('prev_'+pid),nv:getVal('new_'+pid),rate:getVal('rate_'+pid)};
+  }
+  var c=document.getElementById('propList');
+  c.innerHTML='';
+  for(var j=0;j<props.length;j++){
+    var p=props[j],sv=saved[p.id]||{},tv=sv.type||p.defaultType||'oo';
+    var title=j===0?'Property 1 — primary (settled with you)':'Property '+(j+1);
+    var div=document.createElement('div');
+    div.className='prop-card';
+    div.innerHTML=
+      '<div class="prop-header"><span class="prop-title">'+title+'</span>'+
+      '<div style="display:flex;gap:6px;">'+
+      '<button class="dup-btn" onclick="duplicateProp('+p.id+')" title="Duplicate">&#x2398; Duplicate</button>'+
+      (j>0?'<button class="rm-btn" onclick="removeProp('+p.id+')">Remove</button>':'')+
+      '</div></div>'+
+      '<div class="field" style="margin-bottom:10px;"><label>Property type</label>'+
+      '<select id="type_'+p.id+'" onchange="styleSelect(this,\'type\')">'+
+      '<option value="oo"'+(tv==='oo'?' selected':'')+'>Owner occupied</option>'+
+      '<option value="ip"'+(tv==='ip'?' selected':'')+'>Investment</option>'+
+      '</select></div>'+
+      '<div class="grid3">'+
+      '<div class="field"><label>Loan balance ($)</label><input id="loan_'+p.id+'" type="number" placeholder="0" oninput="recalc('+p.id+')" /></div>'+
+      '<div class="field"><label>Previous value ($)</label><input id="prev_'+p.id+'" type="number" placeholder="0" oninput="recalc('+p.id+')" /></div>'+
+      '<div class="field"><label>New valuation ($)</label><input id="new_'+p.id+'" type="number" placeholder="0" oninput="recalc('+p.id+')" /></div>'+
+      '</div>'+
+      '<div class="field" style="margin-top:10px;"><label>Previous interest rate(s)</label>'+
+      '<input id="rate_'+p.id+'" placeholder="e.g. 5.88 or 5.88 and 6.09" /></div>'+
+      '<div class="stats" id="stats_'+p.id+'"></div>';
+    c.appendChild(div);
+    styleSelect(document.getElementById('type_'+p.id),'type');
+    if(sv.loan)document.getElementById('loan_'+p.id).value=sv.loan;
+    if(sv.prev)document.getElementById('prev_'+p.id).value=sv.prev;
+    if(sv.nv)document.getElementById('new_'+p.id).value=sv.nv;
+    if(sv.rate)document.getElementById('rate_'+p.id).value=sv.rate;
+    recalc(p.id);
+  }
+}
+
+// ── Formatters ────────────────────────────────────────────────────────────────
+function fmt(n){return '$'+Math.round(n).toLocaleString('en-AU');}
+function fmtGrowth(n){
+  var sign=n>=0?'+':'-',abs=Math.abs(n);
+  if(abs>=1000000){var m=abs/1000000,rd=Math.round(m*100)/100;return sign+'$'+(rd===Math.floor(rd)?Math.floor(rd):rd)+' million';}
+  return sign+'$'+Math.round(abs/1000)+'k';
+}
+function fmtPct(n){return(n*100).toFixed(0)+'%';}
+function fmtRate(raw){
+  if(!raw||!raw.trim())return'';
+  return raw.trim().replace(/%/g,'').replace(/(\d+\.?\d*)/g,function(_,n){return n+'%';});
+}
+function cap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s;}
+function typeLabel(t){return t==='oo'?'owner-occupied home':'investment property';}
+
+function calcProp(loan,prev,nv){
+  loan=parseFloat(loan)||0;prev=parseFloat(prev)||0;nv=parseFloat(nv)||0;
+  if(!prev||!nv)return null;
+  return{loan:loan,prevVal:prev,newVal:nv,prevLVR:loan/prev,newLVR:loan/nv,
+    prevUsable:prev*0.8-loan,newUsable:nv*0.8-loan,
+    growthVal:nv-prev,growthUsable:(nv*0.8-loan)-(prev*0.8-loan)};
+}
+
+function recalc(id){
+  var c=calcProp(getVal('loan_'+id),getVal('prev_'+id),getVal('new_'+id));
+  var el=document.getElementById('stats_'+id);
+  if(!el)return;
+  if(!c){el.innerHTML='';updateSummaryEquity();return;}
+  el.innerHTML=
+    '<div class="stat"><div class="stat-lbl">Growth</div><div class="stat-val grow">'+fmtGrowth(c.growthVal)+'</div></div>'+
+    '<div class="stat"><div class="stat-lbl">New value</div><div class="stat-val">'+fmt(c.newVal)+'</div></div>'+
+    '<div class="stat"><div class="stat-lbl">Usable equity</div><div class="stat-val">'+fmt(Math.max(0,c.newUsable))+'</div></div>'+
+    '<div class="stat"><div class="stat-lbl">LVR</div><div class="stat-val">'+fmtPct(c.prevLVR)+' \u2192 '+fmtPct(c.newLVR)+'</div></div>';
+  updateSummaryEquity();
+}
+
+function updateSummaryEquity(){
+  var total=0;
+  for(var i=0;i<props.length;i++){
+    var pid=props[i].id;
+    var c=calcProp(getVal('loan_'+pid),getVal('prev_'+pid),getVal('new_'+pid));
+    if(c&&c.newUsable>0)total+=c.newUsable;
+  }
+  var el=document.getElementById('liveEquityStat');
+  if(el)el.textContent=fmt(total);
+}
+
+// ── RBA helpers ───────────────────────────────────────────────────────────────
+function parseSettlementDate(str){
+  if(!str||!str.trim())return null;
+  var parts=str.trim().split(' ');
+  if(parts.length<2)return null;
+  var mIdx=MONTH_MAP[parts[0].toLowerCase()],yr=parseInt(parts[1]);
+  if(isNaN(mIdx)||isNaN(yr))return null;
+  return new Date(yr,mIdx,1);
+}
+
+function getRateAtDate(d){
+  var ds=localISO(d),rate=0.10;
+  for(var i=0;i<RBA_HISTORY.length;i++){
+    if(RBA_HISTORY[i].date<=ds)rate=RBA_HISTORY[i].rate;
+    else break;
+  }
+  return rate;
+}
+
+function getRBAMovementsSince(settlementDate){
+  var ds=localISO(settlementDate),todayDs=localISO(new Date());
+  var rateAtSettlement=getRateAtDate(settlementDate),currentRate=getRateAtDate(new Date());
+  var rises=0,cuts=0,totalRiseBp=0,totalCutBp=0;
+  for(var i=0;i<RBA_HISTORY.length;i++){
+    var e=RBA_HISTORY[i];
+    if(e.date<=ds)continue;
+    if(e.date>todayDs)break;
+    if(e.change>0){rises++;totalRiseBp+=e.change;}
+    else if(e.change<0){cuts++;totalCutBp+=Math.abs(e.change);}
+  }
+  return{rateAtSettlement:rateAtSettlement,currentRate:currentRate,rises:rises,cuts:cuts,
+    totalRiseBp:totalRiseBp,totalCutBp:totalCutBp,netBp:Math.round((currentRate-rateAtSettlement)*100)};
+}
+
+function calcRepaymentImpact(loanBalance,netBp){
+  if(!loanBalance||!netBp)return null;
+  var monthlyChange=Math.round((loanBalance*(Math.abs(netBp)/10000))/12);
+  return{direction:netBp>0?'increased':'decreased',amount:monthlyChange};
+}
+
+// ── Stamp duty ────────────────────────────────────────────────────────────────
+function calcStampDuty(v,state){
+  var d=0;
+  switch(state){
+    case'NSW':
+      if(v<=17000)d=v*0.0125;
+      else if(v<=36000)d=212+(v-17000)*0.015;
+      else if(v<=97000)d=497+(v-36000)*0.0175;
+      else if(v<=364000)d=1564+(v-97000)*0.035;
+      else if(v<=1212000)d=10909+(v-364000)*0.045;
+      else d=49070+(v-1212000)*0.055;
+      break;
+    case'VIC':
+      if(v<=25000)d=v*0.014;
+      else if(v<=130000)d=350+(v-25000)*0.024;
+      else if(v<=960000)d=2870+(v-130000)*0.06;
+      else d=v*0.055;
+      break;
+    case'QLD':
+      if(v<=5000)d=0;
+      else if(v<=75000)d=(v-5000)*0.015;
+      else if(v<=540000)d=1050+(v-75000)*0.035;
+      else if(v<=1000000)d=17325+(v-540000)*0.045;
+      else d=38025+(v-1000000)*0.0575;
+      break;
+    case'WA':
+      if(v<=120000)d=v*0.019;
+      else if(v<=150000)d=2280+(v-120000)*0.0285;
+      else if(v<=360000)d=3135+(v-150000)*0.038;
+      else if(v<=725000)d=11115+(v-360000)*0.0475;
+      else d=28453+(v-725000)*0.0515;
+      break;
+    case'SA':
+      if(v<=12000)d=v*0.01;
+      else if(v<=30000)d=120+(v-12000)*0.02;
+      else if(v<=50000)d=480+(v-30000)*0.03;
+      else if(v<=100000)d=1080+(v-50000)*0.035;
+      else if(v<=200000)d=2830+(v-100000)*0.04;
+      else if(v<=250000)d=6830+(v-200000)*0.0425;
+      else if(v<=300000)d=8955+(v-250000)*0.0475;
+      else d=11330+(v-300000)*0.055;
+      break;
+    case'TAS':
+      if(v<=3000)d=0;
+      else if(v<=25000)d=50+(v-3000)*0.0175;
+      else if(v<=75000)d=435+(v-25000)*0.0225;
+      else if(v<=200000)d=1560+(v-75000)*0.035;
+      else if(v<=375000)d=5935+(v-200000)*0.04;
+      else if(v<=725000)d=12935+(v-375000)*0.0425;
+      else d=27810+(v-725000)*0.045;
+      break;
+    case'ACT':
+      if(v<=260000)d=v*0.006;
+      else if(v<=300000)d=1560+(v-260000)*0.022;
+      else if(v<=500000)d=2440+(v-300000)*0.034;
+      else if(v<=750000)d=9240+(v-500000)*0.0432;
+      else if(v<=1000000)d=20040+(v-750000)*0.059;
+      else d=34790+(v-1000000)*0.064;
+      break;
+    case'NT':
+      if(v<=525000)d=Math.max(0,(0.06571441*v/100+15)*v/100);
+      else d=v*0.0495;
+      break;
+    default:
+      if(v<=17000)d=v*0.0125;
+      else if(v<=36000)d=212+(v-17000)*0.015;
+      else if(v<=97000)d=497+(v-36000)*0.0175;
+      else if(v<=364000)d=1564+(v-97000)*0.035;
+      else if(v<=1212000)d=10909+(v-364000)*0.045;
+      else d=49070+(v-1212000)*0.055;
+  }
+  return Math.round(d);
+}
+
+function calcBorrowingPower(usableEquity,purchaseState){
+  var lo=0,hi=10000000,mid;
+  for(var i=0;i<40;i++){
+    mid=Math.round((lo+hi)/2);
+    var stamp=calcStampDuty(mid,purchaseState),needed=mid*0.20+stamp+5000;
+    if(needed<=usableEquity)lo=mid;else hi=mid;
+  }
+  var maxProp=Math.floor(lo/10000)*10000,finalStamp=calcStampDuty(maxProp,purchaseState);
+  return{maxProperty:maxProp,deposit:Math.round(maxProp*0.20),stampDuty:finalStamp,otherCosts:5000,totalCosts:finalStamp+5000};
+}
+
+// ── Equity scenarios ──────────────────────────────────────────────────────────
+function buildEquityScenarios(usableEquity,purchaseState,G){
+  if(usableEquity<=0)return'';
+  var bp=calcBorrowingPower(usableEquity,purchaseState);
+  var isUnknown=!purchaseState||purchaseState==='unknown';
+  var stateNames={NSW:'NSW',VIC:'VIC',QLD:'QLD',WA:'WA',SA:'SA',TAS:'TAS',ACT:'ACT',NT:'NT'};
+  var stateLabel=isUnknown?'':' in '+(stateNames[purchaseState]||purchaseState);
+  var disclaimer=isUnknown
+    ?'<span style="font-size:11px;color:#888;"> (estimate using a conservative stamp duty buffer)</span>'
+    :'<span style="font-size:11px;color:#888;"> (after approx. '+fmt(bp.stampDuty)+' stamp duty &amp; '+fmt(bp.otherCosts)+' in other costs \u2014 estimate only)</span>';
+
+  var html='<div style="margin-top:12px;">';
+  html+='<p style="font-size:13px;color:#555;margin-bottom:8px;">Here\'s what your <strong style="color:'+G+';">'+fmt(usableEquity)+'</strong> in useable equity could do for you:</p>';
+  html+='<table style="width:100%;border-collapse:separate;border-spacing:0 6px;">';
+
+  // Card 1: Wealth building
+  if(bp.maxProperty>=250000){
+    html+='<tr><td style="background:#f0f7f4;border-radius:6px;padding:10px 14px;vertical-align:top;">'+
+      '<span style="font-size:16px;">&#x1F3E2;</span> <strong>Buy an investment property'+stateLabel+'</strong><br/>'+
+      '<span style="font-size:13px;color:#555;">Your equity could fund a 20% deposit on a property worth up to <strong style="color:'+G+';">'+fmt(bp.maxProperty)+'</strong>'+disclaimer+' \u2014 without touching your savings. <em>Subject to serviceability \u2014 reply to this email and I can run the numbers for you.</em></span>'+
+      '</td></tr>';
+  } else {
+    html+='<tr><td style="background:#f0f7f4;border-radius:6px;padding:10px 14px;vertical-align:top;">'+
+      '<span style="font-size:16px;">&#x267B;</span> <strong>Debt Recycling</strong><br/>'+
+      '<span style="font-size:13px;color:#555;">Use your equity to invest in ETFs or shares, turning non-deductible home loan debt into tax-deductible investment debt \u2014 building a portfolio while paying off your home faster. With <strong style="color:'+G+';">'+fmt(usableEquity)+'</strong> available, you could start today without touching your savings. Ask me if this could work for you.</span>'+
+      '</td></tr>';
+  }
+
+  // Card 2: Home improvement or asset finance
+  if(usableEquity>=30000){
+    var renoNote=usableEquity>150000?' Larger projects may require additional approvals \u2014 I can walk you through the options.':'';
+    html+='<tr><td style="background:#f0f7f4;border-radius:6px;padding:10px 14px;vertical-align:top;">'+
+      '<span style="font-size:16px;">&#x1F528;</span> <strong>Renovate and add further value</strong><br/>'+
+      '<span style="font-size:13px;color:#555;">Access up to <strong style="color:'+G+';">'+fmt(usableEquity)+'</strong> to renovate and increase your property\'s value even further.'+renoNote+'</span>'+
+      '</td></tr>';
+  } else {
+    html+='<tr><td style="background:#f0f7f4;border-radius:6px;padding:10px 14px;vertical-align:top;">'+
+      '<span style="font-size:16px;">&#x1F697;</span> <strong>Asset Finance</strong><br/>'+
+      '<span style="font-size:13px;color:#555;">Use your equity to buy a car, boat, or trailer at your home loan rate \u2014 sharper than a personal loan or lease, with minimal fees. Ask me how.</span>'+
+      '</td></tr>';
+  }
+
+  // Card 3: Financial health — always show
+  html+='<tr><td style="background:#f0f7f4;border-radius:6px;padding:10px 14px;vertical-align:top;">'+
+    '<span style="font-size:16px;">&#x1F4B3;</span> <strong>Wipe high-interest debt</strong><br/>'+
+    '<span style="font-size:13px;color:#555;">Roll credit cards and personal loans into your home loan rate \u2014 typically saving thousands in interest each year.</span>'+
+    '</td></tr>';
+
+  html+='</table></div>';
+  return html;
+}
+
+// ── Rate block ────────────────────────────────────────────────────────────────
+function buildRateBlock(calcs,rbaData){
+  var oo=[],ip=[];
+  for(var i=0;i<calcs.length;i++){
+    if(calcs[i].rate){if(calcs[i].type==='oo')oo.push(calcs[i].rate);else ip.push(calcs[i].rate);}
+  }
+
+  var rateHtml;
+  if(!oo.length&&!ip.length){
+    rateHtml='Due to recent market changes, the interest rate(s) we secured for you may no longer be the most competitive available. Please let me know what rate(s) you currently sit on so I can check whether there are sharper options available.';
+  } else {
+    var allRates = oo.concat(ip);
+    var uniqueRates = allRates.filter(function(v,i,a){ return a.indexOf(v)===i; });
+    var totalProps = oo.length + ip.length;
+    var intro;
+
+    if (uniqueRates.length === 1) {
+      // All properties share the exact same rate
+      if (totalProps === 1) {
+        var singleLabel = oo.length ? 'your owner-occupied home' : 'your investment property';
+        intro = 'Last year, the interest rate we obtained for '+singleLabel+' was <strong>'+uniqueRates[0]+'</strong> — competitive at the time.';
+      } else {
+        intro = 'Last year, the interest rate we obtained across all your properties was <strong>'+uniqueRates[0]+'</strong> — competitive at the time.';
+      }
+    } else {
+      // Rates differ — name each type with deduplicated rates
+      var parts = [];
+      if (oo.length === 1) {
+        parts.push('<strong>'+oo[0]+'</strong> on your owner-occupied home');
+      } else if (oo.length > 1) {
+        var uniqueOO = oo.filter(function(v,i,a){ return a.indexOf(v)===i; });
+        parts.push('<strong>'+uniqueOO.join('</strong> and <strong>')+'</strong> across your owner-occupied properties');
+      }
+      if (ip.length === 1) {
+        parts.push('<strong>'+ip[0]+'</strong> on your investment property');
+      } else if (ip.length > 1) {
+        var uniqueIP = ip.filter(function(v,i,a){ return a.indexOf(v)===i; });
+        parts.push('<strong>'+uniqueIP.join('</strong> and <strong>')+'</strong> across your investment properties');
+      }
+      var allWord = totalProps > 2 ? 'all' : 'both';
+      intro = 'Last year, the interest rates we obtained were '+parts.join(', and ')+' — '+allWord+' competitive at the time.';
+    }
+    rateHtml = intro+' Due to recent market changes these may no longer be the best available. Please let me know what rate(s) you currently sit on so we can review whether there is an opportunity to refinance to something sharper.';
+  }
+
+
+  if(!rbaData)return rateHtml;
+
+  var mv=rbaData,moveSummary;
+  if(mv.rises>0&&mv.cuts>0){
+    moveSummary='the RBA has made <strong>'+(mv.rises+mv.cuts)+' cash rate decisions</strong> \u2014 '+
+      '<strong>'+mv.rises+' rise'+(mv.rises>1?'s':'')+' (+'+mv.totalRiseBp+'bp)</strong> and '+
+      '<strong>'+mv.cuts+' cut'+(mv.cuts>1?'s':'')+' (\u2212'+mv.totalCutBp+'bp)</strong>, resulting in a net change of <strong>'+(mv.netBp>=0?'+':'')+mv.netBp+'bp</strong>.';
+  } else if(mv.rises>0){
+    moveSummary='the RBA has raised the cash rate <strong>'+mv.rises+' time'+(mv.rises>1?'s':'')+' (+'+mv.totalRiseBp+'bp)</strong>, a net increase of <strong>'+mv.netBp+'bp</strong>.';
+  } else if(mv.cuts>0){
+    moveSummary='the RBA has cut the cash rate <strong>'+mv.cuts+' time'+(mv.cuts>1?'s':'')+' (\u2212'+mv.totalCutBp+'bp)</strong>, a net decrease of <strong>'+Math.abs(mv.netBp)+'bp</strong>.';
+  } else {
+    moveSummary='the RBA has made <strong>no changes</strong> to the cash rate.';
+  }
+
+  var rbaHtml='<p style="margin-top:12px;padding:12px 14px;background:#f0f7f4;border-left:3px solid #0a7c5c;border-radius:4px;font-size:13.5px;line-height:1.7;">'+
+    '&#x1F4CA; <strong>RBA Rate Context:</strong> Since your settlement, '+moveSummary+
+    ' The cash rate moved from <strong>'+mv.rateAtSettlement.toFixed(2)+'%</strong> to <strong>'+mv.currentRate.toFixed(2)+'%</strong>. '+
+    'Lenders don\'t always pass these movements on in full \u2014 which is exactly why it\'s worth confirming your current rate.'+
+    '</p>';
+
+  var bridgeLine='<p style="margin-top:8px;font-size:13.5px;color:#555;font-style:italic;">There are two reasons your rate may no longer be optimal \u2014 market movements since settlement, and your improved LVR position. Either one on its own is worth reviewing.</p>';
+
+  return rateHtml+bridgeLine+rbaHtml;
+}
+
+// ── Generate ──────────────────────────────────────────────────────────────────
+function generate(){
+  showRbaWarn();
+  var callVal=getVal('callSelect');
+  if(!callVal){alert('Please select whether you reached the client or went to voicemail.');return;}
+
+  var rawName=document.getElementById('clientName').value.trim()||'there';
+  var name=cap(rawName);
+  var broker=document.getElementById('brokerName').value.trim();
+  var phone=document.getElementById('brokerPhone').value.trim();
+  var link=document.getElementById('bookingLink').value.trim();
+  var settled=document.getElementById('settlementDate').value.trim()||'settlement';
+  settled=settled.charAt(0).toUpperCase()+settled.slice(1);
+
+  var settlementDate=parseSettlementDate(settled);
+  var rbaData=settlementDate?getRBAMovementsSince(settlementDate):null;
+
+  var calcs=[];
+  for(var i=0;i<props.length;i++){
+    var p=props[i];
+    var c=calcProp(getVal('loan_'+p.id),getVal('prev_'+p.id),getVal('new_'+p.id));
+    if(c)calcs.push({type:getVal('type_'+p.id),calc:c,rate:fmtRate(getVal('rate_'+p.id))});
+  }
+  if(!calcs.length){alert('Please fill in at least one property.');return;}
+
+  // Assign unique labels
+  var ooCount=0,ipCount=0;
+  for(var ci=0;ci<calcs.length;ci++){if(calcs[ci].type==='oo')ooCount++;else ipCount++;}
+  var ooSeen=0,ipSeen=0,ordinals=['first','second','third','fourth','fifth'];
+  for(var ci=0;ci<calcs.length;ci++){
+    if(calcs[ci].type==='oo'){calcs[ci].label=ooCount===1?'owner-occupied home':ordinals[ooSeen]+' owner-occupied home';ooSeen++;}
+    else{calcs[ci].label=ipCount===1?'investment property':ordinals[ipSeen]+' investment property';ipSeen++;}
+  }
+
+  var primary=calcs[0],rest=calcs.slice(1);
+  var total=0;for(var k=0;k<calcs.length;k++)total+=calcs[k].calc.newVal;
+  var sig=[broker];if(phone)sig.push(phone);
+
+  var G='#0a7c5c',GR='#555';
+  var AMBER='#b45309',AMBER_BG='#fffbeb',AMBER_BORDER='#d97706';
+  var newLVR=primary.calc.newLVR;
+
+  var hasGrowth=primary.calc.growthVal>0;
+  var hasDecline=primary.calc.growthVal<0;
+  var hasEquity=primary.calc.newUsable>0;
+
+  // Pool usable equity across all properties
+  var totalUsableEquity=0;
+  for(var ei=0;ei<calcs.length;ei++){if(calcs[ei].calc.newUsable>0)totalUsableEquity+=calcs[ei].calc.newUsable;}
+  var purchaseState=getVal('purchaseState');
+  var repayment=rbaData?calcRepaymentImpact(primary.calc.loan,rbaData.netBp):null;
+
+  var callLine=callVal==='reached'?'Thank you for your time on the phone earlier today!':'I just tried to reach out but was routed to voicemail.';
+
+  // Subject lines
+  var growthStr=fmtGrowth(primary.calc.growthVal);
+  var subjects=[
+    'Great news on your property, '+name+' \uD83C\uDFE1',
+    'Your home just grew by '+growthStr.replace('+','')+' \u2014 here\'s what it means for you',
+    'It\'s been a year, '+name+' \u2014 a lot has changed \uD83D\uDCC8'
+  ];
+  var sl=document.getElementById('subjLines');sl.innerHTML='';
+  for(var si=0;si<subjects.length;si++){
+    (function(subj){
+      var row=document.createElement('div');row.className='subj-option';
+      var t=document.createElement('span');t.className='subj-text';t.textContent=subj;
+      var btn=document.createElement('button');btn.className='subj-copy';btn.textContent='Copy';
+      btn.onclick=function(){navigator.clipboard.writeText(subj).then(function(){btn.textContent='Copied!';setTimeout(function(){btn.textContent='Copy';},1400);});};
+      row.appendChild(t);row.appendChild(btn);sl.appendChild(row);
+    })(subjects[si]);
+  }
+
+  // ── Build email HTML ──────────────────────────────────────────────────────
+  var html='<p style="margin-bottom:14px;">Hi '+name+',</p>';
+  html+='<p style="margin-bottom:16px;">'+callLine+' It has been a year since we last spoke, so I just wanted to check in and ensure you are still in the best possible financial position.</p>';
+
+  // ── Property section ──────────────────────────────────────────────────────
+  if(hasDecline){
+    if(hasEquity){
+      html+='<p style="font-size:16px;font-weight:700;color:#1a1a1a;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #e2e4e8;">&#x1F3E1; Your Property Update</p>';
+      html+='<p style="margin-bottom:12px;">I\'ve completed a valuation on your '+primary.label+' as part of your annual check-in. Your property is currently valued at <strong>'+fmt(primary.calc.newVal)+'</strong>, and based on that, here\'s where your financial position currently sits.</p>';
+    } else {
+      html+='<p style="font-size:16px;font-weight:700;color:#1a1a1a;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #e2e4e8;">&#x1F4CB; Your Annual Financial Check-In</p>';
+      html+='<p style="margin-bottom:12px;">A year goes by quickly! I wanted to take a moment to review your overall financial position and make sure everything is still working in your favour \u2014 particularly given how much the rate environment has shifted since you settled in <strong>'+settled+'</strong>.</p>';
+    }
+  } else if(!hasEquity){
+    // Growth but LVR still above 80%
+    var valueAt80=primary.calc.loan/0.80;
+    var gapTo80=Math.max(0,Math.ceil((valueAt80-primary.calc.newVal)/1000)*1000);
+    var valueAt75=primary.calc.loan/0.75;
+    var equityAt75=Math.round(valueAt75*0.80-primary.calc.loan);
+
+    html+='<p style="font-size:16px;font-weight:700;color:'+G+';margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid '+G+';">&#x1F3E1; Home Value Growth</p>';
+    html+='<p style="margin-bottom:10px;">Great news on your home\'s value \u2014 I\'ve completed a valuation and it\'s resulted in a <strong style="color:'+G+';">'+fmtGrowth(primary.calc.growthVal)+'</strong> increase in property growth since your '+primary.label+' settled in <strong>'+settled+'</strong>.</p>';
+    html+='<div style="background:'+AMBER_BG+';border-left:3px solid '+AMBER_BORDER+';border-radius:4px;padding:12px 14px;margin:12px 0;">'+
+      '<table style="width:100%;border-collapse:collapse;">'+
+      '<tr><td style="padding:4px 8px 4px 0;font-size:13px;color:'+GR+';">New property value</td><td style="padding:4px 0;font-size:15px;font-weight:700;color:'+G+';">'+fmt(primary.calc.newVal)+'</td></tr>'+
+      '<tr><td style="padding:4px 8px 4px 0;font-size:13px;color:'+GR+';">LVR</td><td style="padding:4px 0;font-size:15px;font-weight:700;"><span style="text-decoration:line-through;color:#999;font-size:13px;">'+fmtPct(primary.calc.prevLVR)+'</span> \u2192 <strong style="color:'+AMBER+';">'+fmtPct(newLVR)+'</strong></td></tr>'+
+      '<tr><td style="padding:4px 8px 4px 0;font-size:13px;color:'+GR+';">Growth needed to unlock equity</td><td style="padding:4px 0;font-size:14px;color:'+AMBER+';font-weight:600;">~'+fmt(gapTo80)+' more</td></tr>'+
+      '<tr><td style="padding:4px 8px 4px 0;font-size:13px;color:'+GR+';">Equity unlocked once at 75% LVR</td><td style="padding:4px 0;font-size:14px;color:'+AMBER+';font-weight:600;">Approx. '+fmt(equityAt75)+'</td></tr>'+
+      '</table></div>';
+    html+='<p style="margin-bottom:10px;">Your property is on an upward trajectory \u2014 just <strong>'+fmt(gapTo80)+'</strong> in further growth separates you from the 80% LVR threshold. Once you cross it, you\'ll have useable equity to work with. In the meantime, the most impactful action right now is making sure your interest rate is as sharp as possible.</p>';
+  } else {
+    // Full equity — green box
+    html+='<p style="font-size:16px;font-weight:700;color:'+G+';margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid '+G+';">&#x1F3E1; Home Value Growth</p>';
+    html+='<p style="margin-bottom:10px;">Great news on your home\'s value \u2014 I\'ve completed a valuation and it\'s resulted in a <strong style="color:'+G+';">'+fmtGrowth(primary.calc.growthVal)+'</strong> increase in property growth since your '+primary.label+' settled in <strong>'+settled+'</strong>.</p>';
+    html+='<div style="background:#f0f7f4;border-left:3px solid '+G+';border-radius:4px;padding:12px 14px;margin:12px 0;">'+
+      '<table style="width:100%;border-collapse:collapse;">'+
+      '<tr><td style="padding:4px 8px 4px 0;font-size:13px;color:'+GR+';">New property value</td><td style="padding:4px 0;font-size:15px;font-weight:700;color:'+G+';">'+fmt(primary.calc.newVal)+'</td></tr>'+
+      '<tr><td style="padding:4px 8px 4px 0;font-size:13px;color:'+GR+';">Useable equity</td><td style="padding:4px 0;font-size:15px;font-weight:700;color:'+G+';">'+fmt(primary.calc.newUsable)+(primary.calc.growthUsable>0?' <span style="font-size:12px;">(+'+fmt(primary.calc.growthUsable)+')</span>':'')+'</td></tr>'+
+      '<tr><td style="padding:4px 8px 4px 0;font-size:13px;color:'+GR+';">LVR</td><td style="padding:4px 0;font-size:15px;font-weight:700;"><span style="text-decoration:line-through;color:#999;font-size:13px;">'+fmtPct(primary.calc.prevLVR)+'</span> \u2192 <strong style="color:'+G+';">'+fmtPct(newLVR)+'</strong></td></tr>'+
+      (newLVR<primary.calc.prevLVR?'<tr><td colspan="2" style="padding:8px 0 2px 0;font-size:13px;color:'+G+';border-top:1px solid #d5ece5;">&#x1F4C9; <strong>Your improved LVR may unlock a sharper interest rate tier</strong> \u2014 even if you don\'t want to use your equity, this alone is worth a quick conversation.</td></tr>':'')+
+      '</table></div>';
+  }
+
+  // Additional properties
+  if(rest.length===1){
+    var ap0=rest[0],alsoWord=hasDecline?'I':'I also';
+    if(ap0.calc.growthVal>0){
+      html+='<p style="margin-bottom:10px;">'+alsoWord+' ran a quick valuation on your <strong>'+ap0.label+'</strong>, and it has increased in value from '+fmt(ap0.calc.prevVal)+' to <strong style="color:'+G+';">'+fmt(ap0.calc.newVal)+'</strong> \u2014 an increase of <strong style="color:'+G+';">'+fmtGrowth(ap0.calc.growthVal)+'</strong> in one year!</p>';
+    } else {
+      html+='<p style="margin-bottom:10px;">'+alsoWord+' completed a valuation on your <strong>'+ap0.label+'</strong>, which is currently valued at <strong>'+fmt(ap0.calc.newVal)+'</strong>.</p>';
+    }
+  } else if(rest.length>1){
+    html+='<p style="margin-bottom:8px;">'+(hasDecline?'I':'I also')+' ran quick valuations on your other properties:</p>';
+    for(var j=0;j<rest.length;j++){
+      var apj=rest[j];
+      if(apj.calc.growthVal>0){
+        html+='<p style="margin-bottom:8px;padding-left:12px;border-left:2px solid #ddd;">Your <strong>'+apj.label+'</strong> has increased from '+fmt(apj.calc.prevVal)+' to <strong style="color:'+G+';">'+fmt(apj.calc.newVal)+'</strong> \u2014 an increase of <strong style="color:'+G+';">'+fmtGrowth(apj.calc.growthVal)+'</strong> in one year.</p>';
+      } else {
+        html+='<p style="margin-bottom:8px;padding-left:12px;border-left:2px solid #ddd;">Your <strong>'+apj.label+'</strong> is currently valued at <strong>'+fmt(apj.calc.newVal)+'</strong>.</p>';
+      }
+    }
+  }
+
+  if(calcs.length>1){
+    html+='<p style="margin-top:10px;font-size:15px;">Therefore: your current property portfolio is currently worth <strong style="color:'+G+';font-size:16px;">'+fmt(total)+'</strong>.</p>';
+  }
+
+  // Equity scenarios
+  if(totalUsableEquity>0){
+    if(calcs.length>1&&totalUsableEquity!==primary.calc.newUsable){
+      html+='<p style="margin-bottom:6px;font-size:13.5px;color:#555;">Across your property portfolio, you have a combined <strong style="color:'+G+';">'+fmt(totalUsableEquity)+'</strong> in useable equity to work with!</p>';
+    }
+    html+=buildEquityScenarios(totalUsableEquity,purchaseState,G);
+  }
+
+  // Rate section
+  html+='<p style="font-size:16px;font-weight:700;color:#1a1a1a;margin:22px 0 8px;padding-bottom:6px;border-bottom:2px solid #e2e4e8;">&#x1F4C8; Competitive Interest Rate</p>';
+  html+='<p style="margin-bottom:10px;">'+buildRateBlock(calcs,rbaData)+'</p>';
+
+  if(repayment){
+    var repDir=repayment.direction==='increased'?'risen':'fallen';
+    var repColor=repayment.direction==='increased'?'#7c2d12':G;
+    var repBg=repayment.direction==='increased'?'#fef3ef':'#f0f7f4';
+    var repBorder=repayment.direction==='increased'?'#c2440e':G;
+    var repVerb=repayment.direction==='increased'?'increase':'decrease';
+    html+='<p style="padding:10px 14px;background:'+repBg+';border-left:3px solid '+repBorder+';border-radius:4px;font-size:13.5px;margin-top:10px;line-height:1.7;">'+
+      '&#x1F4B8; In real terms, those RBA movements translate to your monthly repayments having potentially <strong style="color:'+repColor+';">'+repDir+' by approximately '+fmt(repayment.amount)+' per month</strong> since settlement. A review of your rate could offset some or all of that '+repVerb+'.'+
+      '</p>';
+  }
+
+  // CTA
+  var ctaText=callVal==='reached'
+    ?'As discussed, the easiest next step is to <strong>simply reply to this email with your current interest rate(s)</strong> and I\'ll take it from there. Alternatively, you can book a time directly into my calendar through the <a href="'+link+'" style="color:#185FA5;text-decoration:underline;">Aussie mobile app</a>.'
+    :'The easiest next step is to <strong>simply reply to this email with your current interest rate(s)</strong> and I\'ll take it from there. Or if you\'d prefer to chat, you can book a time directly into my calendar through the <a href="'+link+'" style="color:#185FA5;text-decoration:underline;">Aussie mobile app</a>.';
+
+  html+='<div style="background:#f9fafb;border:1px solid #e2e4e8;border-radius:6px;padding:14px 16px;margin:18px 0;"><p style="font-size:14px;">'+ctaText+'</p></div>';
+  html+='<p style="margin-top:16px;">I hope to hear from you soon!</p>';
+  html+='<p style="margin-top:18px;font-size:14px;color:#333;line-height:1.8;">'+sig.join('<br/>')+'</p>';
+
+  document.getElementById('emailOut').innerHTML=html;
+  document.getElementById('outArea').className='out show';
+
+  // Summary stats
+  var summaryEquity=0;
+  for(var se=0;se<calcs.length;se++){if(calcs[se].calc.newUsable>0)summaryEquity+=calcs[se].calc.newUsable;}
+  document.getElementById('summaryStats').innerHTML=
+    '<div class="stat"><div class="stat-lbl">Primary growth</div><div class="stat-val grow">'+fmtGrowth(primary.calc.growthVal)+'</div></div>'+
+    '<div class="stat"><div class="stat-lbl">Usable equity</div><div class="stat-val">'+fmt(summaryEquity)+'</div></div>'+
+    '<div class="stat"><div class="stat-lbl">LVR change</div><div class="stat-val">'+fmtPct(primary.calc.prevLVR)+' \u2192 '+fmtPct(newLVR)+'</div></div>'+
+    (calcs.length>1?'<div class="stat"><div class="stat-lbl">Portfolio value</div><div class="stat-val">'+fmt(total)+'</div></div>':'')+
+    (rbaData?'<div class="stat"><div class="stat-lbl">RBA net move</div><div class="stat-val '+(rbaData.netBp<=0?'grow':'')+'">'+( rbaData.netBp>=0?'+':'')+rbaData.netBp+'bp</div></div>':'');
+
+  document.getElementById('outArea').scrollIntoView({behavior:'smooth'});
+}
+
+// ── Copy ──────────────────────────────────────────────────────────────────────
+function copyEmail(){
+  var el=document.getElementById('emailOut');
+  var plain=el.innerText||el.textContent;
+  var htmlContent='<div style="font-family:Georgia,serif;font-size:14px;line-height:1.85;max-width:600px;">'+el.innerHTML+'</div>';
+  try{
+    var item=new ClipboardItem({
+      'text/plain':new Blob([plain],{type:'text/plain'}),
+      'text/html':new Blob([htmlContent],{type:'text/html'})
+    });
+    navigator.clipboard.write([item]).then(function(){
+      var b=document.querySelector('.copy-btn');b.textContent='Copied!';
+      setTimeout(function(){b.textContent='Copy email to clipboard';},1500);
+    });
+  }catch(e){
+    navigator.clipboard.writeText(plain).then(function(){
+      var b=document.querySelector('.copy-btn');b.textContent='Copied (plain text)';
+      setTimeout(function(){b.textContent='Copy email to clipboard';},1500);
+    });
+  }
+}
+
+</script>
+</body>
+</html>

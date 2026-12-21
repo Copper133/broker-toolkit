@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Post-Contact Email Generator</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f4f5f7; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+.page { max-width: 720px; margin: 0 auto; }
+.header { margin-bottom: 1.5rem; display: flex; align-items: center; gap: 14px; }
+.back-btn { font-size: 13px; color: #888; text-decoration: none; background: #fff; border: 1px solid #e2e4e8; border-radius: 6px; padding: 6px 12px; transition: color 0.15s; }
+.back-btn:hover { color: #0a7c5c; border-color: #0a7c5c; }
+.header-text h1 { font-size: 20px; font-weight: 600; }
+.header-text p { font-size: 13px; color: #666; margin-top: 2px; }
+.card { background: #fff; border: 1px solid #e2e4e8; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+.card-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 1rem; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; color: #555; font-weight: 500; }
+input, select { font-size: 14px; padding: 8px 10px; border: 1px solid #d0d3d9; border-radius: 6px; background: #fff; color: #1a1a1a; width: 100%; outline: none; transition: border-color 0.15s; }
+input:focus, select:focus { border-color: #3b7dd8; box-shadow: 0 0 0 3px rgba(59,125,216,0.1); }
+select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23888' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; }
+select.sel-green  { background-color:#085041;color:#9FE1CB;border-color:#085041; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239FE1CB' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); }
+select.sel-amber  { background-color:#633806;color:#FAC775;border-color:#633806; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23FAC775' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); }
+select.sel-blue   { background-color:#0C447C;color:#B5D4F4;border-color:#0C447C; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23B5D4F4' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); }
+select.sel-teal   { background-color:#0e5c6e;color:#a8dde8;border-color:#0e5c6e; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23a8dde8' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); }
+select.sel-indigo { background-color:#3730a3;color:#c7d2fe;border-color:#3730a3; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23c7d2fe' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); }
+select.sel-rose   { background-color:#7c1d3f;color:#f4b8c9;border-color:#7c1d3f; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23f4b8c9' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); }
+select.sel-green option, select.sel-amber option, select.sel-blue option, select.sel-teal option, select.sel-indigo option, select.sel-rose option { background:#fff;color:#1a1a1a; }
+.seg { display: flex; border: 1px solid #d0d3d9; border-radius: 6px; overflow: hidden; }
+.seg-opt { flex: 1; padding: 9px 12px; font-size: 13px; font-weight: 500; cursor: pointer; text-align: center; border: none; background: #fff; color: #888; transition: background 0.12s, color 0.12s; }
+.seg-opt + .seg-opt { border-left: 1px solid #d0d3d9; }
+.seg-opt.on-blue  { background: #0C447C; color: #B5D4F4; }
+.seg-opt.on-green { background: #085041; color: #9FE1CB; }
+.seg-opt.on-amber { background: #633806; color: #FAC775; }
+.mode-hint { font-size: 12px; color: #888; margin-top: 8px; line-height: 1.6; }
+.applicant-block { margin-top: 4px; }
+.applicant-row { display: flex; align-items: center; gap: 8px; }
+.applicant-row select { flex: 1; min-width: 0; }
+.remove-btn { font-size: 12px; color: #aaa; background: none; border: 1px solid #d0d3d9; border-radius: 5px; padding: 5px 9px; cursor: pointer; white-space: nowrap; transition: color 0.15s, border-color 0.15s; flex-shrink: 0; }
+.remove-btn:hover { color: #c0392b; border-color: #c0392b; }
+.add-applicant-btn { margin-top: 8px; font-size: 13px; color: #0a7c5c; background: none; border: 1px dashed #0a7c5c; border-radius: 6px; padding: 7px 14px; cursor: pointer; width: 100%; transition: background 0.12s; }
+.add-applicant-btn:hover { background: #f0f7f4; }
+.add-applicant-btn:disabled { color: #aaa; border-color: #d0d3d9; cursor: not-allowed; background: none; }
+.btn-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 1rem; }
+.gen-btn { padding: 12px; background: #1a1a1a; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; color: #fff; cursor: pointer; }
+.gen-btn:hover { background: #333; }
+.clear-btn { padding: 12px 18px; background: #fff; border: 1px solid #d0d3d9; border-radius: 8px; font-size: 14px; font-weight: 500; color: #888; cursor: pointer; white-space: nowrap; }
+.clear-btn:hover { color: #c0392b; border-color: #c0392b; }
+.out { display: none; }
+.out.show { display: block; }
+.subj-box { background: #fff; border: 1px solid #e2e4e8; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+.subj-title { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 0.75rem; }
+.subj-option { background: #f9fafb; border: 1px solid #e2e4e8; border-radius: 7px; padding: 10px 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.subj-option:last-child { margin-bottom: 0; }
+.subj-text { font-size: 14px; color: #1a1a1a; flex: 1; }
+.subj-copy { font-size: 12px; color: #888; background: #fff; border: 1px solid #d0d3d9; border-radius: 5px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.subj-copy:hover { color: #0a7c5c; border-color: #0a7c5c; }
+.email-box { background: #fff; border: 1px solid #e2e4e8; border-radius: 10px; padding: 2rem; font-size: 14px; line-height: 1.85; color: #1a1a1a; font-family: Georgia, 'Times New Roman', serif; max-width: 600px; }
+.copy-btn { margin-top: 10px; width: 100%; padding: 11px; background: #fff; border: 1px solid #d0d3d9; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; color: #1a1a1a; }
+.copy-btn:hover { background: #f4f5f7; }
+@media(max-width:520px){ .grid2{grid-template-columns:1fr} .btn-row{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <a class="back-btn" href="index.html">← Dashboard</a>
+    <div class="header-text">
+      <h1>Post-Contact Email Generator</h1>
+      <p>First follow-up email after initial client contact</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Broker details</div>
+    <div class="grid2">
+      <div class="field"><label>Your name</label><input id="brokerName" value="Josh Coppolelli"/></div>
+      <div class="field"><label>Phone number(s)</label><input id="brokerPhone" value="0426 275 799 / 02 7256 9675"/></div>
+      <div class="field" style="grid-column:1/-1;"><label>App / booking link</label><input id="appLink" value="https://www.aussie.com.au/mobile-app/connect-with-me/?brokerid=c56979bb-d130-8920-afe2-1a279a847012&utm_source=app-prl"/></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Client details</div>
+    <div class="grid2">
+      <div class="field"><label>Client first name</label><input id="clientName" placeholder="e.g. Sarah"/></div>
+      <div class="field"><label>Client email (optional)</label><input id="clientEmail" placeholder="for reference only"/></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Transaction type</div>
+    <div class="field">
+      <label>What type of transaction is this?</label>
+      <select id="transactionType" onchange="styleSelect(this,'txn')">
+        <option value="">— Select transaction type —</option>
+        <option value="purchase">Purchase</option>
+        <option value="fhb">First Home Buyer (Home Guarantee Scheme)</option>
+        <option value="refinance">Refinance</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Applicant details</div>
+    <div class="applicant-block" id="applicantBlock"></div>
+    <button class="add-applicant-btn" id="addApplicantBtn" onclick="addApplicant()">+ Add another applicant</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Appointment details</div>
+
+    <div class="field" style="margin-bottom:14px;">
+      <label style="margin-bottom:6px;">Is the client ready to book a follow-up?</label>
+      <div class="seg">
+        <button class="seg-opt" id="modeBooked" onclick="setFollowUpMode('booked')">📅 Yes — book appointment</button>
+        <button class="seg-opt" id="modeSoft" onclick="setFollowUpMode('soft')">🤝 Not yet — soft close</button>
+      </div>
+    </div>
+
+    <div id="bookedFields">
+      <div class="grid2" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Appointment date</label>
+          <input type="date" id="apptDate" onchange="updateTimezoneHint()"/>
+        </div>
+        <div class="field">
+          <label>Time <span id="tzHint" style="font-weight:400;color:#888;font-size:11px;"></span></label>
+          <select id="apptTime" onchange="updateTimezoneHint()">
+            <option value="">— Select time —</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Client's timezone</label>
+        <select id="clientTz" onchange="updateTimezoneHint()">
+          <option value="">— Select timezone —</option>
+          <option value="Australia/Sydney">NSW / VIC / TAS / ACT — Sydney/Melbourne time</option>
+          <option value="Australia/Brisbane">QLD — Brisbane time (no daylight saving)</option>
+          <option value="Australia/Adelaide">SA — Adelaide time</option>
+          <option value="Australia/Darwin">NT — Darwin time</option>
+          <option value="Australia/Perth">WA — Perth time</option>
+        </select>
+      </div>
+      <div class="field">
+        <label style="margin-bottom:6px;">Call type</label>
+        <div class="seg">
+          <button class="seg-opt" id="optVideo" onclick="setCallType('video')">📹 Video call (Microsoft Teams)</button>
+          <button class="seg-opt" id="optPhone" onclick="setCallType('phone')">📞 Phone call</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="softFields" style="display:none;">
+      <p class="mode-hint">No appointment will be scheduled. The email will let the client know there's no rush, and invite them to reach out or book a time whenever suits them, using your booking link above.</p>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="gen-btn" onclick="generate()">Generate email</button>
+    <button class="clear-btn" onclick="clearAll()">Clear fields</button>
+  </div>
+
+  <div class="out" id="outArea">
+    <div class="subj-box">
+      <div class="subj-title">Suggested subject lines — click to copy</div>
+      <div id="subjLines"></div>
+    </div>
+    <div class="email-box" id="emailOut"></div>
+    <button class="copy-btn" onclick="copyEmail()">Copy email to clipboard</button>
+  </div>
+
+</div>
+<script>
+// ─── State ───────────────────────────────────────────────────────────────────
+var callType = '';
+var followUpMode = 'booked'; // 'booked' | 'soft'
+var applicants = [];
+var nextApplicantId = 1;
+var MAX_APPLICANTS = 6;
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+(function init() {
+  var sel = document.getElementById('apptTime');
+  for (var h = 7; h <= 19; h++) {
+    for (var m = 0; m < 60; m += 15) {
+      if (h === 19 && m > 0) break;
+      var hour12 = h > 12 ? h - 12 : (h === 0 ? 12 : h);
+      var ampm   = h >= 12 ? 'pm' : 'am';
+      var mins   = m === 0 ? '00' : String(m);
+      var label  = hour12 + ':' + mins + ampm;
+      var opt    = document.createElement('option');
+      opt.value  = label;
+      opt.textContent = label;
+      sel.appendChild(opt);
+    }
+  }
+  var d = new Date();
+  d.setDate(d.getDate() + 1);
+  document.getElementById('apptDate').value =
+    d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+  addApplicant();
+  setFollowUpMode('booked');
+})();
+
+// ─── Follow-up mode (booked vs. soft close) ───────────────────────────────────
+function setFollowUpMode(mode) {
+  followUpMode = mode;
+  document.getElementById('modeBooked').className = 'seg-opt' + (mode === 'booked' ? ' on-blue' : '');
+  document.getElementById('modeSoft').className   = 'seg-opt' + (mode === 'soft'   ? ' on-amber' : '');
+  document.getElementById('bookedFields').style.display = mode === 'booked' ? '' : 'none';
+  document.getElementById('softFields').style.display   = mode === 'soft'   ? '' : 'none';
+}
+
+// ─── Applicant management ─────────────────────────────────────────────────────
+function addApplicant() {
+  if (applicants.length >= MAX_APPLICANTS) return;
+  var id = nextApplicantId++;
+  applicants.push({ id: id, empValue: '', residency: '' });
+  renderApplicants();
+}
+
+function removeApplicant(id) {
+  applicants = applicants.filter(function(a) { return a.id !== id; });
+  if (applicants.length === 0) addApplicant();
+  else renderApplicants();
+}
+
+function renderApplicants() {
+  var block = document.getElementById('applicantBlock');
+  block.innerHTML = '';
+  applicants.forEach(function(appt, idx) {
+    var wrapper = document.createElement('div');
+    wrapper.style.cssText = 'margin-bottom:10px;';
+    var lbl = document.createElement('div');
+    lbl.style.cssText = 'font-size:12px;color:#555;font-weight:600;margin-bottom:5px;';
+    lbl.textContent = applicants.length === 1 ? 'Applicant' : 'Applicant ' + (idx + 1);
+    var row = document.createElement('div');
+    row.className = 'applicant-row';
+    var sel = document.createElement('select');
+    sel.id = 'emp_' + appt.id;
+    sel.innerHTML = '<option value="">— Employment type —</option>' +
+      '<option value="payg">Employee (PAYG)</option>' +
+      '<option value="sole">Sole Trader</option>' +
+      '<option value="company">Company</option>' +
+      '<option value="pension">Pension</option>';
+    sel.value = appt.empValue;
+    if (appt.empValue) styleEmpSelect(sel, appt.empValue);
+    sel.onchange = (function(a, s) {
+      return function() { a.empValue = s.value; styleEmpSelect(s, s.value); };
+    })(appt, sel);
+    var res = document.createElement('select');
+    res.id = 'res_' + appt.id;
+    res.innerHTML = '<option value="">— Residency status —</option>' +
+      '<option value="citizen">Australian Citizen</option>' +
+      '<option value="pr">Permanent Resident</option>';
+    res.value = appt.residency;
+    if (appt.residency) styleResSelect(res, appt.residency);
+    res.onchange = (function(a, r) {
+      return function() { a.residency = r.value; styleResSelect(r, r.value); };
+    })(appt, res);
+    row.appendChild(sel);
+    row.appendChild(res);
+    if (applicants.length > 1) {
+      var rm = document.createElement('button');
+      rm.className = 'remove-btn';
+      rm.textContent = 'Remove';
+      rm.onclick = (function(aid) { return function() { removeApplicant(aid); }; })(appt.id);
+      row.appendChild(rm);
+    }
+    wrapper.appendChild(lbl);
+    wrapper.appendChild(row);
+    block.appendChild(wrapper);
+  });
+  var btn = document.getElementById('addApplicantBtn');
+  btn.disabled = applicants.length >= MAX_APPLICANTS;
+  btn.textContent = applicants.length >= MAX_APPLICANTS
+    ? '+ Maximum ' + MAX_APPLICANTS + ' applicants reached'
+    : '+ Add another applicant';
+}
+
+function styleEmpSelect(el, val) {
+  el.className = '';
+  if (val === 'payg')    el.className = 'sel-green';
+  if (val === 'sole')    el.className = 'sel-amber';
+  if (val === 'company') el.className = 'sel-blue';
+  if (val === 'pension') el.className = 'sel-rose';
+}
+function styleResSelect(el, val) {
+  el.className = '';
+  if (val === 'citizen') el.className = 'sel-teal';
+  if (val === 'pr')      el.className = 'sel-indigo';
+}
+function styleSelect(el, kind) {
+  el.className = '';
+  var v = el.value;
+  if (kind === 'txn') {
+    if (v === 'purchase')  el.className = 'sel-teal';
+    if (v === 'fhb')       el.className = 'sel-indigo';
+    if (v === 'refinance') el.className = 'sel-amber';
+  }
+}
+
+// ─── Call type ────────────────────────────────────────────────────────────────
+function setCallType(type) {
+  callType = type;
+  document.getElementById('optVideo').className = 'seg-opt' + (type === 'video' ? ' on-blue' : '');
+  document.getElementById('optPhone').className = 'seg-opt' + (type === 'phone' ? ' on-green' : '');
+}
+
+// ─── Timezone logic ───────────────────────────────────────────────────────────
+var SYDNEY_TZ = 'Australia/Sydney';
+
+function parseTimeLabel(label) {
+  if (!label) return null;
+  var m = label.match(/^(\d+):(\d+)(am|pm)$/i);
+  if (!m) return null;
+  var h = parseInt(m[1]);
+  var mins = parseInt(m[2]);
+  var ampm = m[3].toLowerCase();
+  if (ampm === 'pm' && h !== 12) h += 12;
+  if (ampm === 'am' && h === 12) h = 0;
+  return { h24: h, minutes: mins };
+}
+
+function getOffsetMinutes(ianaZone, year, month, day, h24, mins) {
+  var utcGuess = Date.UTC(year, month - 1, day, h24, mins, 0);
+  var d = new Date(utcGuess);
+  var parts = new Intl.DateTimeFormat('en-AU', {
+    timeZone: ianaZone,
+    hour: 'numeric', minute: 'numeric', hour12: false,
+    year: 'numeric', month: 'numeric', day: 'numeric'
+  }).formatToParts(d);
+  var pmap = {};
+  parts.forEach(function(p) { pmap[p.type] = p.value; });
+  var tzH   = parseInt(pmap.hour);
+  var tzM   = parseInt(pmap.minute);
+  var tzD   = parseInt(pmap.day);
+  var tzMon = parseInt(pmap.month);
+  var tzY   = parseInt(pmap.year);
+  var shownLocal = Date.UTC(tzY, tzMon - 1, tzD, tzH, tzM, 0);
+  return Math.round((shownLocal - utcGuess) / 60000);
+}
+
+function getTzAbbr(ianaZone, year, month, day) {
+  var d = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  var parts = new Intl.DateTimeFormat('en-AU', {
+    timeZone: ianaZone, timeZoneName: 'short'
+  }).formatToParts(d);
+  var tzPart = parts.find(function(p) { return p.type === 'timeZoneName'; });
+  return tzPart ? tzPart.value : '';
+}
+
+function convertToSydney(clientTz, dateStr, timeLabel) {
+  if (!clientTz || !dateStr || !timeLabel) return null;
+  var parsed = parseTimeLabel(timeLabel);
+  if (!parsed) return null;
+  var parts = dateStr.split('-');
+  var year  = parseInt(parts[0]);
+  var month = parseInt(parts[1]);
+  var day   = parseInt(parts[2]);
+  var clientOffset = getOffsetMinutes(clientTz, year, month, day, parsed.h24, parsed.minutes);
+  var sydOffset    = getOffsetMinutes(SYDNEY_TZ, year, month, day, parsed.h24, parsed.minutes);
+  var clientMins = parsed.h24 * 60 + parsed.minutes;
+  var utcMins    = clientMins - clientOffset;
+  var sydMins    = utcMins + sydOffset;
+  sydMins = ((sydMins % 1440) + 1440) % 1440;
+  var sydH   = Math.floor(sydMins / 60);
+  var sydM   = sydMins % 60;
+  var ampm   = sydH >= 12 ? 'pm' : 'am';
+  var h12    = sydH > 12 ? sydH - 12 : (sydH === 0 ? 12 : sydH);
+  var mStr   = sydM === 0 ? '00' : String(sydM).padStart(2, '0');
+  var sydLabel = h12 + ':' + mStr + ampm;
+  var clientAbbr = getTzAbbr(clientTz, year, month, day);
+  var sydAbbr    = getTzAbbr(SYDNEY_TZ, year, month, day);
+  return {
+    label: sydLabel,
+    same: (clientOffset === sydOffset),
+    clientAbbr: clientAbbr,
+    sydAbbr: sydAbbr
+  };
+}
+
+function updateTimezoneHint() {
+  var hint    = document.getElementById('tzHint');
+  var dateStr = getVal('apptDate');
+  var timeVal = getVal('apptTime');
+  var tz      = getVal('clientTz');
+  if (!tz || !dateStr || !timeVal) { hint.textContent = ''; return; }
+  var result = convertToSydney(tz, dateStr, timeVal);
+  if (!result) { hint.textContent = ''; return; }
+  if (result.same) {
+    hint.textContent = '(' + result.clientAbbr + ' — same as Sydney)';
+    hint.style.color = '#0a7c5c';
+  } else {
+    hint.textContent = '= ' + result.label + ' Sydney time (' + result.sydAbbr + ')';
+    hint.style.color = '#185FA5';
+  }
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function getVal(id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; }
+var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function getSmartDayLabel(dateStr) {
+  if (!dateStr) return '';
+  var parts = dateStr.split('-');
+  var appt  = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var diff  = Math.round((appt - today) / 86400000);
+  var day   = DAYS[appt.getDay()];
+  if (diff === 0) return 'today';
+  if (diff === 1) return 'tomorrow';
+  if (diff > 1 && diff <= 6)  return 'this ' + day;
+  if (diff > 6 && diff <= 13) return 'next ' + day;
+  return day;
+}
+
+function fmtDate(dateStr) {
+  if (!dateStr) return '';
+  var p = dateStr.split('-');
+  return p[2] + '/' + p[1];
+}
+
+// ─── Clear ────────────────────────────────────────────────────────────────────
+function clearAll() {
+  var btn = document.querySelector('.clear-btn');
+  if (btn.dataset.confirming === 'true') {
+    btn.dataset.confirming = 'false';
+    btn.textContent = 'Clear fields';
+    btn.style.color = '';
+    btn.style.borderColor = '';
+    doClear();
+  } else {
+    btn.dataset.confirming = 'true';
+    btn.textContent = 'Confirm clear?';
+    btn.style.color = '#c0392b';
+    btn.style.borderColor = '#c0392b';
+    setTimeout(function() {
+      if (btn.dataset.confirming === 'true') {
+        btn.dataset.confirming = 'false';
+        btn.textContent = 'Clear fields';
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }
+    }, 2500);
+  }
+}
+
+function doClear() {
+  document.getElementById('clientName').value  = '';
+  document.getElementById('clientEmail').value = '';
+  document.getElementById('apptDate').value    = '';
+  document.getElementById('apptTime').value    = '';
+  var tt = document.getElementById('transactionType');
+  if (tt) { tt.value = ''; tt.className = ''; }
+  var ctz = document.getElementById('clientTz');
+  if (ctz) { ctz.value = ''; }
+  document.getElementById('tzHint').textContent = '';
+  callType = '';
+  setCallType('');
+  setFollowUpMode('booked');
+  applicants = [];
+  nextApplicantId = 1;
+  addApplicant();
+  document.getElementById('outArea').className = 'out';
+  document.getElementById('emailOut').innerHTML = '';
+  document.getElementById('subjLines').innerHTML = '';
+}
+
+// ─── Document list builder ────────────────────────────────────────────────────
+function buildDocList(appts, txn) {
+  var G = '#0a7c5c';
+  var hasEmp = appts.some(function(a) { return a.empValue; });
+  var hasRes = appts.some(function(a) { return a.residency; });
+  if (!hasEmp && !hasRes && !txn) return '';
+
+  var n = appts.length;
+  var isFhb = txn === 'fhb';
+  var html = '<p style="margin-bottom:12px;font-size:14px;">To get your application underway, please upload the following documents via the Aussie Mobile App:</p>';
+
+  var DL   = 'Front and back of Driver\'s Licence';
+  var PASS = 'Passport';
+  var MEDI = 'Medicare card';
+  var VEVO = 'Visa Grant Notice (VEVO)';
+
+  var idGroups = {};
+  var idOrder  = [];
+  appts.forEach(function(a, idx) {
+    var items = [DL];
+    var isPR  = a.residency === 'pr';
+    if (isPR || isFhb) items.push(PASS);
+    if (isFhb)         items.push(MEDI);
+    if (isPR)          items.push(VEVO);
+    var seen = {}; var unique = [];
+    items.forEach(function(x) { if (!seen[x]) { seen[x] = true; unique.push(x); } });
+    var key = unique.join('|');
+    if (!idGroups[key]) { idGroups[key] = { items: unique, nums: [] }; idOrder.push(key); }
+    idGroups[key].nums.push(idx + 1);
+  });
+
+  html += '<p style="font-size:13px;font-weight:700;color:' + G + ';margin-bottom:6px;">🪪 Identification</p>';
+  if (idOrder.length === 1) {
+    var grp = idGroups[idOrder[0]];
+    html += '<ol style="margin-left:20px;margin-bottom:14px;line-height:1.9;font-size:14px;">';
+    grp.items.forEach(function(item, i) {
+      var suffix = (i === 0 && n > 1) ? ' <em style="color:#888;font-size:12px;">(all applicants)</em>' : '';
+      html += '<li>' + item + suffix + '</li>';
+    });
+    html += '</ol>';
+  } else {
+    idOrder.forEach(function(key) {
+      var grp = idGroups[key];
+      var who = n > 1
+        ? (grp.nums.length === n
+            ? '<em style="color:#888;font-size:12px;">(all applicants)</em>'
+            : '<em style="color:#888;font-size:12px;">(' + grp.nums.map(function(x){ return 'Applicant ' + x; }).join(', ') + ')</em>')
+        : '';
+      html += '<p style="font-size:13px;font-weight:500;color:#555;margin-bottom:4px;margin-left:4px;">' + who + '</p>';
+      html += '<ol style="margin-left:20px;margin-bottom:10px;line-height:1.9;font-size:14px;">';
+      grp.items.forEach(function(item) { html += '<li>' + item + '</li>'; });
+      html += '</ol>';
+    });
+  }
+
+  var empTypes = appts.map(function(a) { return a.empValue; });
+  var empGroups = {};
+  var empOrder  = [];
+  empTypes.forEach(function(emp, idx) {
+    if (!emp) return;
+    if (!empGroups[emp]) { empGroups[emp] = []; empOrder.push(emp); }
+    empGroups[emp].push(idx + 1);
+  });
+  var multiType    = empOrder.length > 1;
+  var totalWithEmp = empTypes.filter(function(e) { return e; }).length;
+
+  empOrder.forEach(function(emp) {
+    var nums  = empGroups[emp];
+    var label = null;
+    if (multiType) {
+      label = nums.length === 1 ? 'Applicant ' + nums[0] : 'Applicants ' + nums.join(' & ');
+    } else if (n > 1 && totalWithEmp === n) {
+      label = 'all applicants';
+    }
+    var heading = '💼 Income Documents' + (label && label !== 'all applicants' ? ' — ' + label : '');
+    var suffix  = (label === 'all applicants') ? ' <em style="color:#888;font-size:12px;">(all applicants)</em>' : '';
+    var items = [];
+    if (emp === 'payg')         items = ['2 most recent payslips'];
+    else if (emp === 'sole')    items = ['2 most recent Notices of Assessment (NOAs)', '2 most recent Individual Tax Returns'];
+    else if (emp === 'company') items = ['2 most recent Notices of Assessment (NOAs)', '2 most recent Individual Tax Returns', '2 most recent Company Tax Returns', '2 most recent Company Financials'];
+    else if (emp === 'pension') items = ['Most recent Centrelink statement'];
+    if (!items.length) return;
+    html += '<hr style="border:none;border-top:1px solid #e2e4e8;margin:4px 0 14px;"/>';
+    html += '<p style="font-size:13px;font-weight:700;color:' + G + ';margin-bottom:6px;">' + heading + suffix + '</p>';
+    html += '<ol style="margin-left:20px;margin-bottom:14px;line-height:1.9;font-size:14px;">';
+    items.forEach(function(item) { html += '<li>' + item + '</li>'; });
+    html += '</ol>';
+  });
+
+  if (txn) {
+    html += '<hr style="border:none;border-top:1px solid #e2e4e8;margin:4px 0 14px;"/>';
+    if (txn === 'refinance') {
+      html += '<p style="font-size:13px;font-weight:700;color:' + G + ';margin-bottom:6px;">🏦 Refinance Documents</p>';
+      html += '<ol style="margin-left:20px;margin-bottom:0;line-height:1.9;font-size:14px;">';
+      html += '<li>Screenshot of Home Loan statement, or 1 month\'s Home Loan statement</li>';
+      html += '</ol>';
+    } else if (txn === 'purchase') {
+      html += '<p style="font-size:13px;font-weight:700;color:' + G + ';margin-bottom:6px;">🏡 Purchase Documents</p>';
+      html += '<ol style="margin-left:20px;margin-bottom:0;line-height:1.9;font-size:14px;">';
+      html += '<li>Evidence of deposit — for example: 3 months savings statements, Gift Letter, Shares statement, or a combination of these</li>';
+      html += '</ol>';
+    } else if (txn === 'fhb') {
+      html += '<p style="font-size:13px;font-weight:700;color:' + G + ';margin-bottom:6px;">🏡 First Home Buyer Documents (Home Guarantee Scheme)</p>';
+      html += '<ol style="margin-left:20px;margin-bottom:0;line-height:1.9;font-size:14px;">';
+      html += '<li>Home Buyer Declaration <em style="color:#888;font-size:12px;">(attached to this email)</em></li>';
+      html += '<li>Evidence of deposit — for example: 3 months savings statements, Gift Letter, Shares statement, or a combination of these</li>';
+      html += '</ol>';
+    }
+  }
+  return html;
+}
+
+// ─── Milestone timeline (email, Outlook-safe table layout) ─────────────────────
+//
+// ACTIVE index:
+//   soft close (no appointment booked) → 0 (Initial Consult active, nothing done yet)
+//   phone call → 0 (Initial Consult active; 📞 emoji shown)
+//   video call → 1 (Video Call active; Initial Consult ✓ done)
+//
+function emailTimelineHTML() {
+  var ACTIVE = (followUpMode === 'soft') ? 0 : ((callType === 'video') ? 1 : 0);
+
+  var MILESTONES = [
+    { label: 'Initial\nConsult',  abbr: 'IC', emoji: '📞' },  // shown when active (phone); becomes ✓ on video path
+    { label: 'Video\nCall',       abbr: 'VC', emoji: '📹' },
+    { label: 'Loan\nSubmission',  abbr: 'LS', emoji: '📋' },
+    { label: 'Formal\nApproval',  abbr: 'FA', emoji: '🎉' },
+    { label: 'Settlement',        abbr: 'ST', emoji: '🏁' },
+    { label: '1 Month\nCheck-In', abbr: '1M', emoji: '📅' },
+    { label: '1 Year\nCheck-In',  abbr: '1Y', emoji: '🏠' },
+  ];
+
+  var DOT_W = 28; // matches 1 Month Check-In generator sizing
+  var dotRow   = '';
+  var labelRow = '';
+
+  MILESTONES.forEach(function(m, i) {
+    var isDone   = i < ACTIVE;
+    var isActive = i === ACTIVE;
+    var isFuture = i > ACTIVE;
+
+    var dotBg  = (isDone || isActive) ? '#fdf5e8' : '#f0f1f5';
+    var dotBdr = (isDone || isActive) ? '#c8a96e' : '#d0d4e0';
+    var dotClr = (isDone || isActive) ? '#c8a96e' : '#9ca3af';
+    var ring   = isActive ? 'box-shadow:0 0 0 3px rgba(200,169,110,0.3);' : '';
+    var fade   = isFuture ? 'opacity:0.45;' : '';
+
+    // Inner content — explicit font-family on span (not <font> which cannot carry font-family)
+    var txt      = isDone ? '&#10003;' : (m.emoji || m.abbr);
+    var dotFSize = (!isDone && m.emoji) ? '15px' : '11px';
+    var innerContent =
+      '<span style="font-family:Arial,sans-serif;font-size:' + dotFSize + ';' +
+          'font-weight:700;color:' + dotClr + ';line-height:1;">' +
+        txt +
+      '</span>';
+
+    // Label colours match 1 Month generator: done=gold, active=dark gold, future=grey
+    var lClr = isDone ? '#c8a96e' : isActive ? '#b8860a' : '#9ca3af';
+    var lWt  = isActive ? '700' : '500';
+
+    // Dot cell — inner table + td for border-radius (matches 1 Month generator; Outlook-safe)
+    dotRow +=
+      '<td width="' + DOT_W + '" align="center" valign="middle" style="padding:0;' + fade + '">' +
+        '<table cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;"><tr>' +
+          '<td width="' + DOT_W + '" height="' + DOT_W + '" align="center" valign="middle" bgcolor="' + dotBg + '" ' +
+            'style="width:' + DOT_W + 'px;height:' + DOT_W + 'px;border-radius:50%;' +
+            'background-color:' + dotBg + ';border:2px solid ' + dotBdr + ';' + ring +
+            'font-family:Arial,sans-serif;font-size:' + dotFSize + ';' +
+            'font-weight:700;color:' + dotClr + ';text-align:center;vertical-align:middle;">' +
+            (isDone ? '&#10003;' : (m.emoji || m.abbr)) +
+          '</td>' +
+        '</tr></table>' +
+      '</td>';
+
+    // Label cell
+    labelRow +=
+      '<td width="' + DOT_W + '" align="center" valign="top" style="padding:5px 0 0;' + fade + '">' +
+        '<span style="font-size:8.5px;color:' + lClr + ';font-weight:' + lWt + ';' +
+            'font-family:Arial,sans-serif;line-height:1.3;display:block;text-align:center;">' +
+          m.label.replace('\n', '<br/>') +
+        '</span>' +
+      '</td>';
+
+    // Connector line — gold for completed segments, grey otherwise (runs after every dot including last)
+    var cBg = isDone ? '#c8a96e' : '#d0d4e0';
+    dotRow +=
+      '<td valign="middle" style="padding:0;">' +
+        '<table cellpadding="0" cellspacing="0" border="0" width="100%">' +
+          '<tr>' +
+            '<td height="2" bgcolor="' + cBg + '" ' +
+                'style="height:2px;background-color:' + cBg + ';font-size:0;line-height:0;">' +
+              '&nbsp;' +
+            '</td>' +
+          '</tr>' +
+        '</table>' +
+      '</td>';
+    labelRow += '<td style="padding:0;"></td>';
+  });
+
+  // Outer wrapper matches 1 Month Check-In: light grey card with border and border-radius
+  return (
+    '<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:24px 0;">' +
+      '<tr>' +
+        '<td bgcolor="#f7f8fc" style="background-color:#f7f8fc;border:1px solid #e0e4f0;border-radius:10px;padding:20px 16px 18px;">' +
+          '<p style="font-size:11px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;' +
+              'color:#6b7280;text-align:center;margin:0 0 16px;font-family:Arial,sans-serif;">' +
+            '&#128205; YOUR HOME LOAN JOURNEY' +
+          '</p>' +
+          '<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">' +
+            '<tr>' + dotRow   + '</tr>' +
+            '<tr>' + labelRow + '</tr>' +
+          '</table>' +
+        '</td>' +
+      '</tr>' +
+    '</table>'
+  );
+}
+
+// ─── Generate ─────────────────────────────────────────────────────────────────
+function generate() {
+  var name     = cap(getVal('clientName')) || 'there';
+  var broker   = getVal('brokerName');
+  var phone    = getVal('brokerPhone');
+  var appLink  = getVal('appLink');
+  var txn      = getVal('transactionType');
+
+  var apptLine, apptDate, apptTime, subjects;
+
+  if (followUpMode === 'soft') {
+    apptLine =
+      'Whenever you\u2019re ready to move forward with the application, or if any questions come up in the meantime, please don\u2019t hesitate to reach out. You\u2019re also welcome to ' +
+      '<a href="' + appLink + '" style="color:#185FA5;text-decoration:underline;">book a time directly via my calendar</a> whenever it suits you.';
+
+    subjects = [
+      'Your home loan options, ' + name + ' \u2014 as discussed',
+      'Following up on our chat, ' + name + ' \uD83D\uDC4B',
+      'Here whenever you\u2019re ready, ' + name
+    ];
+  } else {
+    apptDate = getVal('apptDate');
+    apptTime = getVal('apptTime');
+    var clientTz = getVal('clientTz');
+
+    if (!callType)  { alert('Please select video call or phone call.'); return; }
+    if (!apptTime)  { alert('Please select an appointment time.'); return; }
+    if (!apptDate)  { alert('Please select an appointment date.'); return; }
+    if (!clientTz)  { alert('Please select the client\'s timezone.'); return; }
+
+    var dateDisplay = getSmartDayLabel(apptDate) + ' ' + fmtDate(apptDate);
+    var tzResult    = convertToSydney(clientTz, apptDate, apptTime);
+    var timeInEmail = apptTime;
+    if (tzResult) {
+      timeInEmail += ' ' + tzResult.clientAbbr;
+      if (!tzResult.same) {
+        timeInEmail += ' (' + tzResult.label + ' ' + tzResult.sydAbbr + ')';
+      }
+    }
+
+    apptLine = callType === 'video'
+      ? 'A <strong>video call</strong> has been booked for <strong>' + dateDisplay + ' at ' + timeInEmail + '</strong>. An automated email will be sent to you so you can join the meeting. You can access the meeting through your web browser on your computer — however, if you access the meeting on your phone or tablet you will need to download the <strong>Microsoft Teams app</strong> first.'
+      : 'A <strong>phone call</strong> has been booked for <strong>' + dateDisplay + ' at ' + timeInEmail + '</strong>. I will call you on your registered number at that time — please make sure you are available and have good reception.';
+
+    subjects = [
+      'Your home loan options, ' + name + ' — as discussed',
+      'Next steps for your loan, ' + name + ' \uD83D\uDCCB',
+      'Your appointment is confirmed — ' + getSmartDayLabel(apptDate) + ' ' + fmtDate(apptDate) + ' at ' + apptTime
+    ];
+  }
+
+  // Subject lines
+  var sl = document.getElementById('subjLines');
+  sl.innerHTML = '';
+  subjects.forEach(function(subj) {
+    var row = document.createElement('div');
+    row.className = 'subj-option';
+    var t = document.createElement('span');
+    t.className = 'subj-text';
+    t.textContent = subj;
+    var btn = document.createElement('button');
+    btn.className = 'subj-copy';
+    btn.textContent = 'Copy';
+    btn.onclick = function() {
+      navigator.clipboard.writeText(subj).then(function() {
+        btn.textContent = 'Copied!';
+        setTimeout(function() { btn.textContent = 'Copy'; }, 1400);
+      });
+    };
+    row.appendChild(t);
+    row.appendChild(btn);
+    sl.appendChild(row);
+  });
+
+  // Build email body — outer table ensures full-width on paste into Outlook
+  var G   = '#0a7c5c';
+  var html =
+    '<table cellpadding="0" cellspacing="0" border="0" width="100%" ' +
+      'style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#1a1a2e;font-size:15px;line-height:1.75;">' +
+    '<tr><td style="padding:0;">';
+
+  html += '<p style="font-size:15px;margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;">Hi ' + name + ',</p>';
+  html += '<p style="margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;">Please see the options we spoke about attached.</p>';
+
+  // Appointment block — boxed with green left border when an appointment is booked.
+  // For soft close, render as a plain paragraph (no green box) since nothing's confirmed yet.
+  if (followUpMode === 'soft') {
+    html += '<p style="font-size:14px;line-height:1.7;margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;color:#1a1a2e;">' + apptLine + '</p>';
+  } else {
+    html +=
+      '<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:0 0 14px;">' +
+        '<tr>' +
+          '<td width="4" bgcolor="' + G + '" style="width:4px;background-color:' + G + ';border-radius:4px 0 0 4px;font-size:0;line-height:0;">&nbsp;</td>' +
+          '<td bgcolor="#f0f7f4" style="background-color:#f0f7f4;padding:12px 16px;border-radius:0 4px 4px 0;">' +
+            '<p style="font-size:14px;line-height:1.7;margin:0;font-family:Arial,Helvetica,sans-serif;color:#1a1a2e;">' + apptLine + '</p>' +
+          '</td>' +
+        '</tr>' +
+      '</table>';
+  }
+
+  // Document list — table with left border (Outlook-safe)
+  var docHtml = buildDocList(applicants, txn);
+  if (docHtml) {
+    html +=
+      '<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:0 0 14px;">' +
+        '<tr>' +
+          '<td width="4" bgcolor="' + G + '" style="width:4px;background-color:' + G + ';border-radius:4px 0 0 4px;font-size:0;line-height:0;">&nbsp;</td>' +
+          '<td bgcolor="#f0f7f4" style="background-color:#f0f7f4;padding:14px 16px;border-radius:0 4px 4px 0;">' +
+            docHtml +
+          '</td>' +
+        '</tr>' +
+      '</table>';
+  }
+
+  // App upload instructions
+  html += '<p style="margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;">Please upload these documents via the <a href="' + appLink + '" style="color:#185FA5;text-decoration:underline;">Aussie Mobile App</a>. My contact details are also available on the app.</p>';
+  html += '<p style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;">Once you have downloaded the app:</p>';
+  html += '<ol style="margin-left:20px;margin-bottom:14px;line-height:1.9;font-size:14px;font-family:Arial,Helvetica,sans-serif;">';
+  html += '<li>Log in with your mobile number — everything will sync and you should be able to see me as your broker.</li>';
+  html += '<li>Head to the <strong>"Finances"</strong> tab (second from the left).</li>';
+  html += '<li>Under the <strong>Applications</strong> header, click the <strong>"Continue"</strong> button.</li>';
+  html += '<li>Upload your documents.</li>';
+  html += '</ol>';
+
+  html += '<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;">Please let me know if you have any questions!</p>';
+
+  // ── Milestone journey timeline ──
+  html += emailTimelineHTML();
+
+  // ── Signature ──
+  var sig = [broker];
+  if (phone) sig.push(phone);
+  html +=
+    '<table cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin-top:8px;">' +
+      '<tr><td style="border-top:2px solid #e8ecf5;padding-top:16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#4a4f6a;">' +
+        '<p style="margin:0 0 4px;font-family:Arial,Helvetica,sans-serif;">Kind regards,</p>' +
+        '<strong style="font-size:15px;color:#1a1a2e;font-weight:700;display:block;">' + sig[0] + '</strong>' +
+        (sig[1] ? '<span style="font-size:13px;color:#666;display:block;margin-top:4px;">' + sig[1] + '</span>' : '') +
+      '</td></tr>' +
+    '</table>';
+
+  html += '</td></tr></table>';
+
+  document.getElementById('emailOut').innerHTML = html;
+  document.getElementById('outArea').className = 'out show';
+  document.getElementById('outArea').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ─── Copy email ───────────────────────────────────────────────────────────────
+function copyEmail() {
+  var el = document.getElementById('emailOut');
+  var b  = document.querySelector('.copy-btn');
+
+  function markCopied(label) {
+    b.textContent = label || 'Copied!';
+    setTimeout(function() { b.textContent = 'Copy email to clipboard'; }, 1800);
+  }
+
+  var plain       = el.innerText || el.textContent;
+  var htmlContent = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.75;">' + el.innerHTML + '</div>';
+
+  if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+    try {
+      var item = new ClipboardItem({
+        'text/plain': new Blob([plain],       { type: 'text/plain' }),
+        'text/html':  new Blob([htmlContent], { type: 'text/html' })
+      });
+      navigator.clipboard.write([item]).then(function() {
+        markCopied('Copied!');
+      }).catch(function() { fallbackCopy(plain, markCopied); });
+      return;
+    } catch(e) { /* fall through */ }
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(plain).then(function() {
+      markCopied('Copied (plain text)');
+    }).catch(function() { fallbackCopy(plain, markCopied); });
+    return;
+  }
+
+  fallbackCopy(plain, markCopied);
+}
+
+function fallbackCopy(text, cb) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity  = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+    cb('Copied (plain text)');
+  } catch(e) {
+    cb('Copy failed — please copy manually');
+  }
+  document.body.removeChild(ta);
+}
+</script>
+</body>
+</html>
